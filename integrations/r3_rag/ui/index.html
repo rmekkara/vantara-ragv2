@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evidence console</title>
+<meta name="description" content="Run a machine diagnosis, ask the technician assistant, and see which SOPs the filter allows at a given date.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip key" href="#view">Skip to content</a>
+
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 16 16"><path d="M8 2.5l6 10.5H2z M8 7v3 M8 11.6v.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 16 16"><path d="M5 2.5h6l2.5 2.5v6L11 13.5H5L2.5 11V5z M5.5 8h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/></symbol>
+</svg>
+
+<header class="bar">
+  <div class="container bar__inner">
+    <a class="brand" href="#/diagnose" aria-label="Evidence console, home">Evidence console</a>
+    <nav class="tabs" aria-label="Views">
+      <a href="#/diagnose" data-tab="diagnose">Diagnose</a>
+      <a href="#/ask" data-tab="ask">Ask</a>
+      <a href="#/ledger" data-tab="ledger">Ledger</a>
+    </nav>
+  </div>
+</header>
+
+<form class="context" id="context" autocomplete="off">
+  <div class="container context__inner">
+    <div class="field">
+      <label for="machine">Machine</label>
+      <select id="machine" name="machine"></select>
+    </div>
+    <div class="field">
+      <label for="asof">As of</label>
+      <input id="asof" name="asof" type="datetime-local" step="60">
+    </div>
+    <p class="context__model" aria-live="polite">Model <output id="model" class="mono">loading</output></p>
+  </div>
+</form>
+
+<main id="view" class="container view" tabindex="-1">
+  <noscript><p class="notice">This console needs JavaScript to call the diagnosis service.</p></noscript>
+</main>
+
+<script src="app.js" type="module"></script>
+</body>
+</html>

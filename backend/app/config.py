@@ -68,6 +68,7 @@ DEFAULT_SETTINGS: dict[str, object] = {
     "edge_cached_sop": False,
     "require_ehs_for_safety_sensitive": True,
     "default_repair_hours": 6.0,
+    "parts_min_history_share": 0.3,
 }
 
 SETTING_DESCRIPTIONS: dict[str, str] = {
@@ -87,4 +88,5 @@ SETTING_DESCRIPTIONS: dict[str, str] = {
     "edge_cached_sop": "Plant 2 edge may use cached eligible SOP knowledge while offline",
     "require_ehs_for_safety_sensitive": "Safety-sensitive work (stored energy, permit work) needs EHS approval",
     "default_repair_hours": "Fallback repair duration when no history is available",
+    "parts_min_history_share": "R4 parts validation: keep a proposed part if used in at least this share of similar repairs (or named in the SOP)",
 }

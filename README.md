@@ -113,11 +113,19 @@ Any read dependency failure → `HELD_DEPENDENCY` (nothing assumed, resumable). 
 | Component | Owner | Current implementation | Replace by |
 |---|---|---|---|
 | ML anomaly model | R2 Rajeev | `STUB-baseline-zscore-0.1`: recent 12 h running mean vs 14-day baseline per signal | `ML_ADAPTER=http` + `ML_SERVICE_URL` (POST /score → contract in docs/04), or register in `adapters/ml.py` |
-| Diagnosis / RAG | R3 Nisha | `STUB-keyword-rag-0.1`: OEM-manual symptom signatures, keyword retrieval, eligible-SOP filter, parts from manual + history + SOP scope. **No LLM.** | `RAG_ADAPTER=http` + `RAG_SERVICE_URL` (POST /diagnose) |
-| OCR / ingestion | R3 Nisha | pypdf text only; 5 scanned PDFs are NOT indexed (shown in Settings) | R3 pipeline behind `documents.py` |
+| Diagnosis / RAG | R3 | **Integrated:** R3 handoff `rag-v1`, vendored unchanged in `integrations/r3_rag` (TF-IDF retrieval over OCR'd SOPs/manuals/repair history, code-enforced SOP filter, status routing). No LLM. Falls back to `STUB-keyword-rag-0.1` if it cannot load (shown in Settings → Integrations) | `RAG_ADAPTER=r3` (default) · `stub` · `http` |
+| OCR / ingestion | R3 | Done by R3 (Tesseract, OCR confidence cut-off 85). The shipped index is used; rebuilding it needs `pymupdf`, `pytesseract` and Tesseract | R3 rebuild: `python -m ingest.build_index` inside `integrations/r3_rag` |
 | Sensor cleaning | R3 Nisha | °F→°C normalisation, stale/frozen/duplicate/gap checks | R3 pipeline behind `sensors.py` |
 | Guardrail matrix | R5 Muhammed | implementation default in `rules/policy.py` (shown on Settings) | final matrix |
 | Business KPIs / ROI | R1 Nazli | not shown as achieved; dashboard shows measured operational KPIs only | signed-off KPI definitions |
+
+### R3 RAG integration notes
+
+- `backend/app/adapters/r3_rag.py` loads R3 in-process and maps its `DiagnosisResponseBaseModel` / `TechnicianAnswerBaseModel` onto our contracts. `integrations/r3_rag` is kept byte-identical to the handoff, so a new handoff is a drop-in replacement.
+- **Routing follows R3's `status`**, because R3's `confidence` is a share of weighted repair history (its own scale, threshold 0.5), not our 0.80 / 0.60 scale: `OK` → continue, `LOW_CONFIDENCE` → Maintenance Manager review, `NO_VALID_SOP` → our safety gate escalates, `ESCALATE_RESTRICTED` → refused + EHS, `ERROR` → workflow held.
+- **R4 parts validation** (`rules/parts.py`, all adapters): a proposed part is kept only if used in ≥ 30 % of similar repairs or named in a technician section of the eligible SOP; drops are recorded with the reason. R3 proposes every catalogue part for the failure mode — e.g. scenario A also gets the servo motor and servo drive, which no similar repair used; both are dropped.
+- R4's own SOP rule and safety gate still re-check every R3 output, and R4's restricted-question check runs before R3's.
+- Open items for R3: evidence-based parts, confidence semantics, `sop` missing on `LOW_CONFIDENCE`, partial-HV safety class, technician answers sometimes quote a non-procedural section, pinned build versions, Hit@5 0.875 vs 0.90 target, Hinglish case.
 
 The orchestration graph does not change when a stub is replaced. Stubs are labelled `STUB` in code, logs, workflow state (`stubs_in_use`) and the UI.
 
@@ -129,7 +137,7 @@ The orchestration graph does not change when a stub is replaced. Stubs are label
 - Slow-wear (spindle bearing / hydraulic pump) failures detected ≥24 h early: 16/18.
 - Recall within 72 h: 68.6 %. False-positive rate: 0.06 % of ~280k healthy machine-hours. Alert-episode precision: 26 %.
 
-This is consistent with the presentation's finding that the current sensor set puts the 70 % target at risk; the Observability page always shows the measured value. RAG retrieval metrics (Hit@5, model-match retrieval) need R3's labelled set and are shown as "not measured", not invented.
+This is consistent with the presentation's finding that the current sensor set puts the 70 % target at risk; the Observability page always shows the measured value. RAG metrics come from R3's own evaluation (34 labelled cases, 33 passed): Hit@5 0.875 (below the 0.90 target), current-SOP citation 1.0, citation correctness 1.0, restricted-content leakage 0, escalation recall 1.0. Model-match retrieval as a separate metric and P95 retrieval latency are still "not measured".
 
 Other success gates, as implemented and tested: current-SOP citation in work orders is re-checked live (Observability); HV / confined-space procedural steps are never emitted (tests/test_safety.py); PR > ₹2 lakh cannot be released without the Procurement Manager (backend + mock API, tests); no machine-control code path exists (AST test).
 

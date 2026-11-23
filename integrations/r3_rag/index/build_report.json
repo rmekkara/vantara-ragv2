@@ -1,0 +1,53 @@
+{
+  "rag_version": "rag-v1",
+  "chunks": 649,
+  "sop_chunks": 41,
+  "manual_chunks": 14,
+  "event_chunks": 594,
+  "unregistered_docs_ineligible": [
+    "sops/SOP-GRIND-001_Hydraulic_Unit_Service_v3.pdf",
+    "sops/SOP-VMC-001_Spindle_Bearing_Replacement_v2.pdf"
+  ],
+  "scanned_files_for_human_review": [
+    {
+      "file": "sops/SOP-VMC-001_Spindle_Bearing_Replacement_v2.pdf",
+      "ocr_min_confidence": 90.6,
+      "register_status": "UNREGISTERED",
+      "ocr_header_status": "SUPERSEDED",
+      "ocr_header_date": "2024-08-05",
+      "indexed": true
+    },
+    {
+      "file": "sops/SOP-TURN-002_Spindle_Bearing_Replacement_v1.pdf",
+      "ocr_min_confidence": 80.8,
+      "register_status": "UNREGISTERED",
+      "ocr_header_status": "APPROVED",
+      "ocr_header_date": "2024-06-10",
+      "indexed": false
+    },
+    {
+      "file": "sops/SOP-GRIND-001_Hydraulic_Unit_Service_v3.pdf",
+      "ocr_min_confidence": 90.8,
+      "register_status": "UNREGISTERED",
+      "ocr_header_status": "APPROVED",
+      "ocr_header_date": "2026-02-14",
+      "indexed": true
+    },
+    {
+      "file": "manuals/MAN-GRN-400_Granite_GX-400.pdf",
+      "ocr_min_confidence": 79.8,
+      "register_status": "OEM",
+      "ocr_header_status": null,
+      "ocr_header_date": null,
+      "indexed": false
+    },
+    {
+      "file": "manuals/MAN-MOL-180_Moldra_IM-180.pdf",
+      "ocr_min_confidence": 88.3,
+      "register_status": "OEM",
+      "ocr_header_status": null,
+      "ocr_header_date": null,
+      "indexed": true
+    }
+  ]
+}

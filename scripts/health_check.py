@@ -28,7 +28,7 @@ def main() -> int:
     obs = httpx.get(f"{BACKEND}/api/observability/summary", timeout=30).json()
     ev = obs["ml"]["evaluation"]
     print("  ML eval:", f"{ev['detected_24h_early']}/{ev['failures']} >=24h early ({ev['early_24h_rate']:.0%}) target 70%" if ev else "missing - run scripts/eval_ml_baseline.py")
-    print("  RAG index:", obs["rag"]["index"])
+    print("  RAG adapter:", obs["rag"]["adapter"], "| R3 eval:", obs["rag"].get("r3_evaluation") or "n/a")
     print("RESULT:", "READY" if ok else "NOT READY")
     return 0 if ok else 1
 

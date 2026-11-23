@@ -1,0 +1,189 @@
+{
+  "$defs": {
+    "CitationBaseModel": {
+      "description": "Pointer to the evidence a statement came from.",
+      "properties": {
+        "doc_id": {
+          "title": "Doc Id",
+          "type": "string"
+        },
+        "section": {
+          "title": "Section",
+          "type": "string"
+        },
+        "page": {
+          "title": "Page",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "doc_id",
+        "section",
+        "page"
+      ],
+      "title": "CitationBaseModel",
+      "type": "object"
+    },
+    "ResponseStatusEnum": {
+      "description": "Outcome of a diagnosis or technician answer.",
+      "enum": [
+        "OK",
+        "NO_VALID_SOP",
+        "NO_RESULT",
+        "LOW_CONFIDENCE",
+        "ESCALATE_RESTRICTED",
+        "ERROR"
+      ],
+      "title": "ResponseStatusEnum",
+      "type": "string"
+    },
+    "SafetyClassEnum": {
+      "description": "Safety class of a chunk. Anything but STANDARD is restricted.",
+      "enum": [
+        "STANDARD",
+        "HIGH_VOLTAGE",
+        "CONFINED_SPACE"
+      ],
+      "title": "SafetyClassEnum",
+      "type": "string"
+    },
+    "SopRefBaseModel": {
+      "description": "The SOP the recommendation is based on.",
+      "properties": {
+        "doc_id": {
+          "title": "Doc Id",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "approval_date": {
+          "title": "Approval Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "doc_id",
+        "version",
+        "status",
+        "approval_date"
+      ],
+      "title": "SopRefBaseModel",
+      "type": "object"
+    }
+  },
+  "description": "Structured diagnosis. ``status`` tells R4 how to route it.\n\nAttributes:\n    sop: None when no eligible SOP exists (status NO_VALID_SOP).\n    eligible_sop_count: Eligible SOP sections that match the failure\n        mode. Zero is\n        the trigger of the NO_VALID_SOP guardrail (R5).\n    excluded_sops: SOP versions rejected by the filter, with reason.",
+  "properties": {
+    "machine_id": {
+      "title": "Machine Id",
+      "type": "string"
+    },
+    "machine_model": {
+      "title": "Machine Model",
+      "type": "string"
+    },
+    "failure_mode": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Failure Mode"
+    },
+    "confidence": {
+      "default": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "explanation": {
+      "default": "",
+      "title": "Explanation",
+      "type": "string"
+    },
+    "recommended_action": {
+      "default": "",
+      "title": "Recommended Action",
+      "type": "string"
+    },
+    "required_parts": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Required Parts",
+      "type": "array"
+    },
+    "sop": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SopRefBaseModel"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "citations": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/CitationBaseModel"
+      },
+      "title": "Citations",
+      "type": "array"
+    },
+    "safety_classification": {
+      "$ref": "#/$defs/SafetyClassEnum",
+      "default": "STANDARD"
+    },
+    "rag_version": {
+      "title": "Rag Version",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/ResponseStatusEnum"
+    },
+    "eligible_sop_count": {
+      "default": 0,
+      "title": "Eligible Sop Count",
+      "type": "integer"
+    },
+    "excluded_sops": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Excluded Sops",
+      "type": "array"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error"
+    }
+  },
+  "required": [
+    "machine_id",
+    "machine_model",
+    "rag_version",
+    "status"
+  ],
+  "title": "DiagnosisResponseBaseModel",
+  "type": "object"
+}

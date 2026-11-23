@@ -55,6 +55,13 @@ class DiagnosisResult(BaseModel):
     rag_version: str
     is_stub: bool = False
     no_result_reason: str | None = None
+    # Routing outcome decided by the adapter (R3: OK / NO_VALID_SOP / NO_RESULT /
+    # LOW_CONFIDENCE / ESCALATE_RESTRICTED / ERROR). None = route on numeric thresholds.
+    status: str | None = None
+    eligible_sop_count: int | None = None
+    excluded_sops: list[str] = []
+    parts_validation: list[dict[str, Any]] = []
+    adapter: str | None = None
 
 
 class RAGUnavailable(Exception):
@@ -313,10 +320,17 @@ _OVERRIDE: DiagnosisAdapter | None = None
 
 
 def get_diagnosis_adapter() -> DiagnosisAdapter:
+    """RAG_ADAPTER=r3 (default) uses the vendored R3 handoff; if it cannot load,
+    the STUB is used and the fallback is visible in health / workflow state."""
     if _OVERRIDE is not None:
         return _OVERRIDE
-    if os.environ.get("RAG_ADAPTER", "stub") == "http" and os.environ.get("RAG_SERVICE_URL"):
+    mode = os.environ.get("RAG_ADAPTER", "r3")
+    if mode == "http" and os.environ.get("RAG_SERVICE_URL"):
         return HttpDiagnosisAdapter(os.environ["RAG_SERVICE_URL"])
+    if mode == "r3":
+        from . import r3_rag
+        if r3_rag.available():
+            return r3_rag.R3Diagnosis()
     return StubKeywordDiagnosis()
 
 

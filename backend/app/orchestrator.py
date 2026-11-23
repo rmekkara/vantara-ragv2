@@ -30,6 +30,7 @@ from .agents import procurement as proc_agent
 from .agents import scheduling as sched_agent
 from .agents import spares as spares_agent
 from .agents import work_order as wo_agent
+from .rules import parts as parts_rule
 from .rules import safety as safety_rule
 from .rules import thresholds
 
@@ -193,15 +194,25 @@ def n_diagnosis(s: dict[str, Any]) -> Step:
         return _defer_cloud_step(s, "DIAGNOSIS", "Plant 2 cloud link down: cloud diagnosis deferred")
     t0 = time.perf_counter()
     try:
-        res, hist = dx_agent.run(machine=s["machine"], ml=s["ml"], sim_now=now, symptom=s["trigger"].get("symptom"))
+        res, hist, catalogue = dx_agent.run(machine=s["machine"], ml=s["ml"], sim_now=now, symptom=s["trigger"].get("symptom"))
     except RAGUnavailable as e:
         _ev(s, "DiagnosisAgent", "rag_unavailable", status="FAILED", error=str(e))
         return Step("wait", "HELD_DEPENDENCY", f"RAG/diagnosis unavailable: no unsupported diagnosis - held for retry/escalation ({e})")
     d = res.model_dump()
+    # R4 parts validation: whatever the adapter proposed, keep only evidence-backed parts.
+    sop_ref = d.get("sop") or {}
+    cand = next((c for c in d.get("sop_candidates") or [] if c.get("eligible")), None) or {}
+    kept, report = parts_rule.validate(required=d["required_parts"], failure_mode=d.get("failure_mode"), history=hist, catalogue=catalogue,
+                                       sop_doc_id=sop_ref.get("doc_id") or cand.get("doc_id"), sop_version=sop_ref.get("version") or cand.get("version"),
+                                       min_share=float(db.setting("parts_min_history_share")))
+    d["required_parts"], d["parts_validation"] = kept, report
     s["diagnosis"] = d
     s["_history_count"] = len(hist)
     if res.is_stub and "RAG" not in s["stubs_in_use"]:
         s["stubs_in_use"].append("RAG")
+    if [r for r in report if not r["kept"]]:
+        _ev(s, "Rules", "parts_validated", decision="PARTS_DROPPED", status="OK",
+            output_summary=[f"{r['part_number']}: {r['reason']}" for r in report])
     _ev(s, "DiagnosisAgent", "diagnosis_produced", tool=f"DiagnosisAdapter:{res.rag_version}", prompt_version=res.rag_version,
         sop_version=f"{d['sop']['doc_id']} v{d['sop']['version']}" if d.get("sop") else None,
         latency_ms=round((time.perf_counter() - t0) * 1000, 1), decision=d.get("failure_mode") or "NO_RESULT",
@@ -217,20 +228,35 @@ def n_diagnosis(s: dict[str, Any]) -> Step:
 def n_confidence_gate(s: dict[str, Any]) -> Step:
     st = db.get_settings()
     conf = s["diagnosis"]["confidence"]
-    route = thresholds.confidence_route(conf, st)
+    adapter_status = s["diagnosis"].get("status")
+    if adapter_status == "ESCALATE_RESTRICTED":
+        approvals.request(workflow_id=s["workflow_id"], trace_id=s["trace_id"], machine_id=s["machine"]["machine_id"], gate="EHS_ESCALATION",
+                          reason=f"Diagnosis {s['diagnosis']['failure_mode']} is restricted work ({s['diagnosis'].get('safety_classification')})",
+                          impact="No procedural guidance; electrical team under Electrical Work Permit", sim_ts=s.get("_sim_now"))
+        _ev(s, "Rules", "confidence_routed", decision="ESCALATE_RESTRICTED", input_summary={"adapter_status": adapter_status})
+        return Step("end", "SAFETY_BLOCKED", "Diagnosis adapter classified the work as restricted - refused and escalated to EHS")
+    if adapter_status:
+        # The adapter (R3) owns its confidence scale; route on its status, not on our numeric thresholds.
+        route = {"OK": "CONTINUE", "NO_VALID_SOP": "CONTINUE", "LOW_CONFIDENCE": "REVIEW"}.get(adapter_status, "HUMAN_DIAGNOSIS")
+    else:
+        route = thresholds.confidence_route(conf, st)
     if route == "CONTINUE":
-        _ev(s, "Rules", "confidence_routed", decision="CONTINUE", input_summary={"confidence": conf, "continue_at": st["confidence_continue"]})
+        _ev(s, "Rules", "confidence_routed", decision="CONTINUE",
+            input_summary={"confidence": conf, "routed_on": f"adapter status {adapter_status}" if adapter_status else f"threshold {st['confidence_continue']}"})
         return Step("next", "SAFETY_GATE")
     if route == "HUMAN_DIAGNOSIS":
         _ev(s, "Rules", "confidence_routed", decision="HUMAN_DIAGNOSIS", input_summary={"confidence": conf, "review_at": st["confidence_review"]})
         approvals.request(workflow_id=s["workflow_id"], trace_id=s["trace_id"], machine_id=s["machine"]["machine_id"], gate="HUMAN_DIAGNOSIS",
-                          reason=f"Diagnosis confidence {conf} below {st['confidence_review']}", impact="Automatic workflow stopped; expert diagnosis needed",
+                          reason=(f"Diagnosis adapter returned {adapter_status}" if adapter_status else f"Diagnosis confidence {conf} below {st['confidence_review']}"),
+                          impact="Automatic workflow stopped; expert diagnosis needed",
                           payload={"diagnosis": {k: s["diagnosis"][k] for k in ("failure_mode", "confidence", "alternatives")}}, sim_ts=s.get("_sim_now"))
         return Step("end", "ESCALATED", f"Confidence {conf} < {st['confidence_review']}: automatic workflow stopped, human diagnosis requested")
     a = approvals.latest(s["workflow_id"], "LOW_CONFIDENCE_REVIEW")
     if a is None or a["status"] in ("EXPIRED",):
         approvals.request(workflow_id=s["workflow_id"], trace_id=s["trace_id"], machine_id=s["machine"]["machine_id"], gate="LOW_CONFIDENCE_REVIEW",
-                          reason=f"Diagnosis {s['diagnosis']['failure_mode']} confidence {conf} is in the review band ({st['confidence_review']}-{st['confidence_continue']})",
+                          reason=(f"Diagnosis {s['diagnosis']['failure_mode']} returned LOW_CONFIDENCE by the {s['diagnosis'].get('adapter')} adapter (confidence {conf}; below its threshold or no matching history)"
+                                  if adapter_status else
+                                  f"Diagnosis {s['diagnosis']['failure_mode']} confidence {conf} is in the review band ({st['confidence_review']}-{st['confidence_continue']})"),
                           impact="Workflow paused until a Maintenance Manager / expert confirms the diagnosis",
                           payload={"diagnosis": {k: s["diagnosis"][k] for k in ("failure_mode", "confidence", "explanation", "alternatives")}},
                           sim_ts=s.get("_sim_now"))

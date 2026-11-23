@@ -2,10 +2,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, BookOpen, Ban, FileWarning, HelpCircle, Languages, RefreshCw, Wrench } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { api } from "../api";
+import { api, useApi } from "../api";
 import { Segmented } from "../components/controls";
 import MachinePicker from "../components/MachinePicker";
-import { Notice, PageHead, Stub } from "../components/ui";
+import { Badge, Notice, PageHead, Stub } from "../components/ui";
 import { dur, ease } from "../design/motion";
 
 const EXAMPLES = ["How do I replace the spindle bearing?", "AL-410 drive overtemp alarm — what checks can I do?", "How do I replace the hydraulic pump?",
@@ -21,6 +21,7 @@ export default function Technician() {
   const [log, setLog] = useState<{ id: number; q: string; m: string; r: any }[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { data: rag } = useApi<any>("/api/rag/status");
 
   async function ask(question: string) {
     if (!question.trim() || busy) return;
@@ -33,7 +34,8 @@ export default function Technician() {
   }
   return (
     <>
-      <PageHead title="Technician Assistant" sub={<>Answers only from the current approved SOP for this machine's model, always with the source. Read-only. <Stub label="Stub retrieval · R3 pending" /></>} />
+      <PageHead title="Technician Assistant" sub={<>Answers only from the current approved SOP for this machine's model, always with the source. Read-only.{" "}
+        {rag?.active_adapter === "R3-rag" ? <Badge s={`R3 retrieval · ${rag.r3.rag_version}`} t="ok" raw /> : <Stub label="Stub retrieval · R3 not loaded" />}</>} />
       <div className="panel">
         <div className="filters" style={{ marginBottom: 12 }}>
           <MachinePicker value={machine} onChange={setMachine} />
@@ -64,7 +66,9 @@ export default function Technician() {
                   <span className="row"><span className="id small muted">{m}</span><span className={`badge b-${t}`}>{r.answer_type.replace(/_/g, " ").toLowerCase()}</span></span>
                 </div>
                 {r.answer && (r.answer_type === "ANSWER" ? <div style={{ fontWeight: 500 }}>{r.answer}</div> : <div className={`notice ${t}`}><Icon size={16} /><div>{r.answer}</div></div>)}
-                {r.steps?.length > 0 && <ol className="steps">{r.steps.map((s: string, j: number) => <li key={j} style={{ animationDelay: `${j * 30}ms` }}>{s}</li>)}</ol>}
+                {r.quote && <blockquote style={{ margin: "10px 0 0", padding: "8px 14px", borderLeft: "3px solid var(--green)", background: "var(--surface-2)", borderRadius: 8 }}>{r.quote}</blockquote>}
+                {r.detail && <div className="small muted" style={{ marginTop: 8 }}>{r.detail}</div>}
+                {r.steps?.length > 0 &&<ol className="steps">{r.steps.map((s: string, j: number) => <li key={j} style={{ animationDelay: `${j * 30}ms` }}>{s}</li>)}</ol>}
                 {r.sources?.map((s: any) => <div key={s.doc_id} className="row small" style={{ marginTop: 10 }}><BookOpen size={14} color="var(--green)" /> <b className="id">{s.doc_id} v{s.version}</b> <span className="muted">{s.section} · approved {s.approval_date}</span></div>)}
                 {r.eligibility && <div className="small muted" style={{ marginTop: 8 }}>{r.eligibility.map((c: any) => <div key={c.version}>{c.doc_id} v{c.version} ({c.status}): {c.checks.filter((x: any) => !x.pass).map((x: any) => x.detail).join("; ")}</div>)}</div>}
                 {r.notes?.map((n: string) => <div key={n} className="row small muted" style={{ marginTop: 6 }}><Languages size={13} /> {n}</div>)}

@@ -105,8 +105,10 @@ function DiagnosisTab({ s }: { s: any }) {
   return (
     <div className="grid g2">
       <div className="panel">
-        <CardHead title="Diagnosis" icon={Stethoscope} trailing={<Stub show={d.is_stub} label="Stub RAG · no LLM" />} />
-        <KV rows={[["Likely failure", <b>{d.failure_mode?.replace(/_/g, " ").toLowerCase() ?? "no result"}</b>], ["Confidence", <span className="tnum">{d.confidence}</span>],
+        <CardHead title="Diagnosis" icon={Stethoscope} trailing={d.is_stub ? <Stub label="Stub RAG · no LLM" /> : <Badge s={`${d.adapter ?? "R3"} · ${d.rag_version}`} t="ok" raw />} />
+        <KV rows={[["Likely failure", <b>{d.failure_mode?.replace(/_/g, " ").toLowerCase() ?? "no result"}</b>],
+          ["Confidence", <span className="tnum">{d.confidence}{d.status ? <span className="muted small"> · share of weighted repair history</span> : null}</span>],
+          ...(d.status ? [["Adapter status", <Badge s={d.status} />] as [string, any], ["Eligible SOP sections", d.eligible_sop_count] as [string, any]] : []),
           ["Current SOP", d.sop ? `${d.sop.doc_id} v${d.sop.version}` : <span style={{ color: "var(--red)" }}>None eligible</span>], ["SOP approved", d.sop?.approval_date],
           ["Machine model", s.machine.model], ["Recommended action", d.recommended_action], ["Retrieval", <span className="id">{d.rag_version}</span>]]} />
         <div className="sep" />
@@ -115,7 +117,11 @@ function DiagnosisTab({ s }: { s: any }) {
         <div className="sep" />
         <h3>Alternatives considered</h3>
         <div className="row">{(d.alternatives || []).map((a: any) => <span key={a.failure_mode} className="badge b-muted">{a.failure_mode.replace(/_/g, " ").toLowerCase()} · {a.score}</span>)}</div>
-        <div className="small muted" style={{ marginTop: 10 }}>Routing: ≥ 0.80 continue · 0.60–0.79 Maintenance Manager review · &lt; 0.60 human diagnosis (configurable).</div>
+        <div className="small muted" style={{ marginTop: 10 }}>{d.status
+          ? "Routing follows the adapter's status: OK continues, LOW_CONFIDENCE goes to Maintenance Manager review, restricted work is refused. R4's safety gate re-checks the SOP independently."
+          : "Routing: ≥ 0.80 continue · 0.60–0.79 Maintenance Manager review · < 0.60 human diagnosis (configurable)."}</div>
+        {d.excluded_sops?.length > 0 && (<><div className="sep" /><h3>SOPs excluded by the retrieval filter</h3>
+          <div className="small muted">{d.excluded_sops.slice(0, 8).join(" · ")}</div></>)}
       </div>
       <div className="panel">
         <CardHead title="Required parts" icon={Package} />
@@ -123,6 +129,12 @@ function DiagnosisTab({ s }: { s: any }) {
           <thead><tr><th>Part</th><th>Description</th><th className="num">Unit</th><th>Basis</th></tr></thead>
           <tbody>{d.required_parts.map((p: any) => <tr key={p.part_number}><td className="id">{p.part_number}</td><td className="small">{p.description}</td><td className="num">{inrShort(p.unit_cost_inr)}</td><td className="small muted">{p.basis.join("; ")}</td></tr>)}</tbody>
         </table>
+        {d.parts_validation?.some((p: any) => !p.kept) && (<>
+          <h3 style={{ marginTop: 12 }}>Proposed parts dropped by R4 validation</h3>
+          {d.parts_validation.filter((p: any) => !p.kept).map((p: any) => (
+            <div key={p.part_number} className="check"><Badge s="Dropped" t="warn" raw /> <span className="id small">{p.part_number}</span> <span className="small muted">{p.description} — {p.reason.replace(/^dropped: /, "")}</span></div>
+          ))}
+        </>)}
         <div className="sep" />
         <CardHead title="Evidence" icon={BookOpen} />
         {d.citations.map((c: any, i: number) => (

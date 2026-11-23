@@ -182,6 +182,28 @@ def test_api_role_enforcement_and_changeable_input(app_env):
     assert s2["status"] == "MONITORING_ONLY"
 
 
+def test_r3_adapter_active_and_parts_validated(app_env):
+    from app.adapters.rag import get_diagnosis_adapter
+    assert get_diagnosis_adapter().name == "R3-rag", "R3 handoff should load from integrations/r3_rag"
+    set_clock(app_env, "2026-10-16T06:00:00+05:30")
+    s = run("P2-VMC-02")
+    d = s["diagnosis"]
+    assert d["adapter"] == "R3" and d["status"] == "OK" and not d["is_stub"]
+    dropped = {p["part_number"] for p in d["parts_validation"] if not p["kept"]}
+    assert dropped == {"SP-KES-SRV-22", "SP-KES-DRV-22"}  # R3 proposed them; 0 similar repairs used them
+    assert "RAG" not in s["stubs_in_use"]
+
+
+def test_stub_fallback_still_works(app_env):
+    from app.adapters.rag import StubKeywordDiagnosis, set_diagnosis_adapter
+    set_diagnosis_adapter(StubKeywordDiagnosis())
+    try:
+        s = run("P2-IMM-01")
+        assert s["diagnosis"]["is_stub"] and s["safety"]["decision"] == "NO_VALID_SOP"
+    finally:
+        set_diagnosis_adapter(None)
+
+
 def test_technician_assistant_guardrails(app_env):
     from app.agents import technician
     set_clock(app_env, "2026-11-14T08:00:00+05:30")

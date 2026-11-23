@@ -13,6 +13,7 @@ from .. import db, documents, faults, fleet, metrics, runtime
 from ..rules import sop as sop_rule
 from ..adapters.enterprise import admin
 from ..adapters.enterprise.base import ApiError, DependencyError, client
+from ..adapters import r3_rag
 from ..adapters.ml import get_ml_adapter
 from ..adapters.rag import get_diagnosis_adapter
 from ..config import ENV
@@ -109,12 +110,23 @@ def summary() -> dict[str, Any]:
                 "low_confidence": len(low_conf), "low_confidence_escalated": len(low_conf_escalated),
                 "technician": tech_counts, "index": {"documents": len(documents.load()), "indexed": sum(1 for d in documents.load() if d.indexed),
                                                      "version": documents.INDEX_VERSION},
-                "not_measured": ["Hit@5", "correct machine-model retrieval", "P95 retrieval latency (labelled eval set)"],
-                "note": "Retrieval quality metrics require R3's labelled evaluation set; not fabricated here."},
+                "r3_evaluation": (r3_rag.status().get("metrics") if get_diagnosis_adapter().name == "R3-rag" else None),
+                "parts_dropped_by_r4": sum(1 for x in dx for p in (x.get("parts_validation") or []) if not p.get("kept")),
+                "not_measured": (["correct machine-model retrieval (separate metric)", "P95 retrieval latency"] if get_diagnosis_adapter().name == "R3-rag"
+                                 else ["Hit@5", "correct machine-model retrieval", "P95 retrieval latency (labelled eval set)"]),
+                "note": ("Retrieval metrics below are R3's own evaluation (34 labelled cases), reported as delivered."
+                         if get_diagnosis_adapter().name == "R3-rag" else "Retrieval quality metrics require R3's labelled evaluation set; not fabricated here.")},
         "sensor": sensor,
         "cost": {"llm_calls": 0, "tokens": 0, "cost_per_workflow_inr": 0.0, "note": "No LLM is configured: explanations are deterministic templates."},
         "runtime": runtime.state(), "faults": faults.get(),
     }
+
+
+@router.get("/rag/status")
+def rag_status() -> dict[str, Any]:
+    st = r3_rag.status()
+    st.pop("build_report", None)
+    return {"active_adapter": get_diagnosis_adapter().name, "r3": st}
 
 
 @router.get("/audit")
@@ -181,7 +193,13 @@ def integrations() -> dict[str, Any]:
     ml, rag = get_ml_adapter(), get_diagnosis_adapter()
     f = faults.get()
     out.append({"name": "ML adapter", "status": "DOWN" if f["ml_down"] else "UP", "detail": ml.name, "stub": "STUB" in ml.name})
-    out.append({"name": "RAG adapter", "status": "DOWN" if f["rag_down"] else "UP", "detail": f"{rag.name} ({sum(1 for d in documents.load() if d.indexed)}/{len(documents.load())} docs indexed)", "stub": "STUB" in rag.name})
+    r3 = r3_rag.status()
+    if rag.name == "R3-rag":
+        rag_detail = f"R3 {r3['rag_version']} · {r3['chunks']} chunks · {r3['dir']}"
+    else:
+        rag_detail = f"{rag.name}" + (f" — R3 not loaded: {r3['error']}" if r3["error"] else "")
+    out.append({"name": "RAG adapter", "status": "DOWN" if f["rag_down"] else ("DEGRADED" if rag.name != "R3-rag" and r3["error"] else "UP"),
+                "detail": rag_detail, "stub": "STUB" in rag.name})
     try:
         db.query_one("SELECT 1")
         out.append({"name": "Workflow DB (SQLite)", "status": "UP", "detail": ENV.db_path})

@@ -44,10 +44,13 @@ def history(machine: dict[str, Any]) -> list[dict[str, Any]]:
     return mask_people(rows)
 
 
-def run(*, machine: dict[str, Any], ml: dict[str, Any], sim_now: pd.Timestamp, symptom: str | None) -> tuple[DiagnosisResult, list[dict[str, Any]]]:
+def run(*, machine: dict[str, Any], ml: dict[str, Any], sim_now: pd.Timestamp, symptom: str | None) -> tuple[DiagnosisResult, list[dict[str, Any]], list[dict[str, Any]]]:
     if faults.get()["rag_down"]:
         raise RAGUnavailable("RAG adapter unavailable (Failure Lab fault injection)")
     hist = history(machine)
     catalogue = inventory.parts(model=machine["model"])
     ctx = {"machine": machine, "ml": ml, "sim_now": sim_now, "history": hist, "catalogue": catalogue, "symptom": symptom}
-    return get_diagnosis_adapter().diagnose(ctx), hist
+    adapter = get_diagnosis_adapter()
+    res = adapter.diagnose(ctx)
+    res.adapter = res.adapter or adapter.name
+    return res, hist, catalogue

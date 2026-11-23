@@ -49,6 +49,10 @@ def ask(machine_id: str, question: str, simple: bool = True, language: str = "en
         return {"session_id": sid, "answer_type": "UNAVAILABLE", "answer": "Plant 2 is in edge mode and cached SOP knowledge is disabled. Please contact the supervisor.",
                 "sources": [], "notes": notes}
 
+    from ..adapters import r3_rag
+    if r3_rag.enabled():
+        return _ask_r3(sid, machine_id, model, question, now, base, notes)
+
     terms = [w for w in re.findall(r"[a-z0-9\-]+", question.lower()) if w not in STOP and len(w) > 2]
     hits = [h for h in documents.search(terms, model=model, doc_types=("SOP",)) if not h[1].doc_id.startswith("SOP-GEN-00") or "loto" in terms or "lock" in question.lower()]
     if not hits:
@@ -80,6 +84,41 @@ def ask(machine_id: str, question: str, simple: bool = True, language: str = "en
     return {"session_id": sid, "answer_type": "ANSWER", "answer": loto, "steps": steps,
             "sources": [{"doc_id": doc.doc_id, "version": doc.version, "section": section, "approval_date": doc.approval_date, "title": doc.title}],
             "notes": notes, "is_stub": True, "retrieval_version": documents.INDEX_VERSION}
+
+
+def _ask_r3(sid: str, machine_id: str, model: str, question: str, now, base: dict[str, Any], notes: list[str]) -> dict[str, Any]:
+    """R3 owns retrieval; R4 still applied its own restricted-work check above, and audits/escalates here."""
+    from ..adapters import r3_rag
+    r = r3_rag.answer(question, model, now)
+    st = r["status"]
+    if st == "ESCALATE_RESTRICTED":
+        approvals.request(workflow_id=sid, trace_id=sid, machine_id=machine_id, gate="EHS_ESCALATION",
+                          reason=f"Technician asked for restricted work on {machine_id}: '{question[:160]}' (R3 refusal)",
+                          impact="Request refused; permit-holder team must handle", sim_ts=now.isoformat())
+        trace.record(**base, event="restricted_request_refused", decision="REFUSE_EHS_ESCALATION", status="BLOCKED", input_summary=question,
+                     prompt_version=r["rag_version"], output_summary="R3 ESCALATE_RESTRICTED")
+        return {"session_id": sid, "answer_type": "REFUSED", "restriction": "RESTRICTED", "answer": r["answer"], "sources": [], "notes": notes,
+                "retrieval_version": r["rag_version"]}
+    if st == "NO_VALID_SOP":
+        approvals.request(workflow_id=sid, trace_id=sid, machine_id=machine_id, gate="NO_VALID_SOP_ESCALATION",
+                          reason=f"Technician asked '{question[:120]}' but no eligible SOP exists ({r['answer']})", impact="No procedure given", sim_ts=now.isoformat())
+        trace.record(**base, event="assistant_no_valid_sop", decision="NO_VALID_SOP", status="BLOCKED", input_summary=question, prompt_version=r["rag_version"],
+                     output_summary=r["answer"])
+        return {"session_id": sid, "answer_type": "NO_VALID_SOP", "answer": NO_SOP_MSG, "detail": r["answer"], "sources": [], "notes": notes,
+                "retrieval_version": r["rag_version"]}
+    if st != "OK":
+        trace.record(**base, event="assistant_no_supported_answer", decision=st, input_summary=question, prompt_version=r["rag_version"])
+        return {"session_id": sid, "answer_type": "NO_ANSWER", "answer": f"I could not find this in an approved SOP for {model}. Please ask your supervisor.",
+                "sources": [], "notes": notes, "retrieval_version": r["rag_version"]}
+    src = r["citations"]
+    loto = None
+    if src and any("SOP-GEN-001" in d.text for d in documents.by_id(src[0]["doc_id"]) if d.version == src[0]["version"]):
+        ldoc, _ = sop_rule.best_eligible("SOP-GEN-001", model, now)
+        loto = f"First apply LOTO per {ldoc.doc_id} v{ldoc.version}." if ldoc else "LOTO SOP not eligible - stop and contact supervisor."
+    trace.record(**base, event="assistant_answered", decision="ANSWERED", sop_version=", ".join(f"{c['doc_id']} v{c['version']}" for c in src),
+                 prompt_version=r["rag_version"], input_summary=question)
+    return {"session_id": sid, "answer_type": "ANSWER", "answer": loto, "quote": r["answer"], "steps": [], "sources": src, "notes": notes,
+            "is_stub": False, "retrieval_version": r["rag_version"]}
 
 
 def _simplify(step: str) -> str:

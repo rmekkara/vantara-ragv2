@@ -75,8 +75,21 @@ export default function Observability() {
                 <div className="row">{Object.entries(o.ml.fleet_risk_distribution).map(([k, v]) => <span key={k} className="row" style={{ gap: 4 }}><Badge s={k} /> <b className="tnum">{String(v)}</b></span>)}</div>
               </div>
               <div className="panel">
-                <CardHead title="Retrieval & diagnosis" icon={Database} trailing={<Stub label={o.rag.adapter} />} />
+                <CardHead title="Retrieval & diagnosis" icon={Database} trailing={o.rag.adapter.includes("STUB") ? <Stub label={o.rag.adapter} /> : <Badge s={o.rag.adapter} t="ok" raw />} />
+                {o.rag.r3_evaluation && (
+                  <>
+                    <h3>R3 evaluation · {o.rag.r3_evaluation.cases} labelled cases, {o.rag.r3_evaluation.passed} passed</h3>
+                    <table style={{ marginBottom: 12 }}><tbody>
+                      {[["Hit@5 · target ≥ 90%", o.rag.r3_evaluation.hit_at_5, 0.9], ["Current-SOP citation · target 100%", o.rag.r3_evaluation.current_sop_rate, 1],
+                        ["Citation correctness · target 100%", o.rag.r3_evaluation.citation_correctness, 1], ["Failure-mode accuracy", o.rag.r3_evaluation.failure_mode_accuracy, null],
+                        ["Escalation recall · target 100%", o.rag.r3_evaluation.escalation_recall, 1], ["Unsupported answers · target < 5%", o.rag.r3_evaluation.unsupported_answer_rate, null]]
+                        .map(([l, v, tgt]: any) => <tr key={l}><td>{l}</td><td className="num" style={{ color: tgt !== null && v < tgt ? "var(--red)" : undefined }}>{pct(v)}</td></tr>)}
+                      <tr><td>Restricted-content leakage · target 0</td><td className="num">{o.rag.r3_evaluation.restricted_content_leakage}</td></tr>
+                    </tbody></table>
+                  </>
+                )}
                 <table><tbody>
+                  <tr><td>Proposed parts dropped by R4 validation</td><td className="num">{o.rag.parts_dropped_by_r4}</td></tr>
                   <tr><td>Work orders citing an eligible current SOP · target 100%</td><td className="num">{o.rag.wo_sop_checked ? <><CheckCircle2 size={13} color="var(--green)" style={{ verticalAlign: -2 }} /> {o.rag.wo_sop_valid} / {o.rag.wo_sop_checked}</> : "–"}</td></tr>
                   <tr><td>Diagnoses run</td><td className="num">{o.rag.diagnoses}</td></tr>
                   <tr><td>Diagnoses where an eligible SOP existed</td><td className="num">{pct(o.rag.eligible_sop_citation_rate)}</td></tr>
