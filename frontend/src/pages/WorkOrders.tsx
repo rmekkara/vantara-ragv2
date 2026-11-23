@@ -1,4 +1,4 @@
-import { ClipboardCheck, ClipboardList, Database } from "lucide-react";
+import { ClipboardCheck, ClipboardList, Database } from "../components/icons";
 import { useNavigate } from "react-router-dom";
 import { fmtTs, useApi } from "../api";
 import { Swap } from "../components/motion";

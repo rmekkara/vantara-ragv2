@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, BookOpen, Ban, FileWarning, HelpCircle, Languages, RefreshCw, Wrench } from "lucide-react";
+import { ArrowUp, BookOpen, Ban, FileWarning, HelpCircle, Languages, RefreshCw, Wrench } from "../components/icons";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api, useApi } from "../api";

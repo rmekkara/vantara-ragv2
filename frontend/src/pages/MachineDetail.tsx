@@ -1,4 +1,4 @@
-import { Activity, ArrowUpRight, CalendarClock, ClipboardList, CircleGauge, Gauge, History, IdCard, Play, Thermometer, Wrench, Zap } from "lucide-react";
+import { Activity, ArrowUpRight, CalendarClock, ClipboardList, CircleGauge, Gauge, History, IdCard, Play, Thermometer, Wrench, Zap } from "../components/icons";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";

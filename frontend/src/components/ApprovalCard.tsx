@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Check, ShieldAlert, ShieldCheck, X, Zap } from "lucide-react";
+import { Check, ShieldAlert, ShieldCheck, X, Zap } from "./icons";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, fmtTs, inr, useIdentity } from "../api";

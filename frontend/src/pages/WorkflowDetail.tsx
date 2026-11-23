@@ -2,20 +2,22 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   BookOpen, CalendarClock, ChevronDown, ClipboardCheck, FileText, FlaskConical, Gauge, LineChart, ListChecks, Package, RotateCcw,
   ScrollText, Send, ShieldAlert, ShoppingCart, Stethoscope, UserCheck, XCircle, Zap,
-} from "lucide-react";
+} from "../components/icons";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, fmtTs, inr, inrShort, useApi } from "../api";
 import ApprovalCard from "../components/ApprovalCard";
 import { TabBar, TabPanel, useTabs } from "../components/controls";
 import { Collapse, Swap } from "../components/motion";
+import { PartsJourney, ShiftTimeline } from "../components/viz";
 import { useConfirm, useToast } from "../components/overlays";
 import { Badge, CardHead, Empty, Json, KV, Notice, PageHead, PageSkeleton, Stub } from "../components/ui";
 import { ease, spring } from "../design/motion";
 import { cardPresence } from "./Approvals";
 
 type Node = { key: string; label: string; tone: string; summary: string; events: any[]; icon: any };
-const TONE_COLOR: Record<string, string> = { ok: "var(--green)", warn: "var(--orange)", bad: "var(--red)", "": "var(--label-3)" };
+// ISA-101: completed stages are graphite, only waiting / failed stages carry colour
+const TONE_COLOR: Record<string, string> = { ok: "var(--label)", warn: "var(--orange)", bad: "var(--red)", "": "var(--label-3)" };
 
 const NODE_OF = (e: any): string => {
   if (e.component === "SensorPipeline" || e.component === "EdgeP2") return "sensor";
@@ -63,7 +65,7 @@ function Timeline({ nodes }: { nodes: Node[] }) {
         const Icon = n.icon;
         return (
           <li key={n.key} className="tl-node">
-            <span className="tl-rail"><motion.span className="tl-rail-fill" style={{ ["--c" as any]: "var(--green)" }} initial={false}
+            <span className="tl-rail"><motion.span className="tl-rail-fill" style={{ ["--c" as any]: "var(--label-2)" }} initial={false}
               animate={{ scaleY: done ? 1 : 0 }} transition={{ duration: 0.4, ease: ease.inOut, delay: done ? i * 0.04 : 0 }} /></span>
             <span className="tl-disc">
               <span className="tl-disc-bg" style={{ background: n.tone ? `color-mix(in srgb, ${c} 16%, transparent)` : "var(--fill)", transition: "background-color 240ms ease" }} />
@@ -211,8 +213,16 @@ function WorkOrderTab({ s }: { s: any }) {
 
 function PlanningTab({ s }: { s: any }) {
   const sc = s.schedule;
+  const { data: plan } = useApi<any>(sc?.proposal ? `/api/planning/${s.machine.machine_id}?duration_hours=8&days=7` : null);
   if (!sc?.proposal) return <Empty icon={CalendarClock}>Scheduling has not been reached.</Empty>;
+  const win = sc.selected_window ? { start: sc.selected_window.start, hours: sc.selected_window.duration_hours, label: "Booked window" }
+    : sc.next_start ? { start: sc.next_start, hours: sc.duration_hours, label: "Requested window" } : null;
   return (
+    <>
+    <div className="panel" style={{ marginBottom: 16 }}>
+      <CardHead title="Production around the window" icon={CalendarClock} />
+      {plan ? <ShiftTimeline schedule={plan.schedule} now={plan.sim_clock} window={win} /> : <div className="muted small">Loading schedule…</div>}
+    </div>
     <div className="grid g2">
       <div className="panel">
         <CardHead title="Recommendation" icon={CalendarClock} />
@@ -233,6 +243,7 @@ function PlanningTab({ s }: { s: any }) {
           {sc.conflict.conflicts.map((c: any, i: number) => <div key={i} className="small id">{c.order_priority} · {c.customer} · qty {c.planned_qty} · {fmtTs(c.shift_start)}</div>)}</div>}
       </div>
     </div>
+    </>
   );
 }
 
@@ -251,6 +262,15 @@ function SparesTab({ s }: { s: any }) {
               <td className="tnum small">{r.stock.map((x: any) => x.available).join(" / ")}</td><td><Badge s={r.route} t={r.route === "RESERVE_LOCAL" ? "ok" : r.route === "TRANSFER" ? "teal" : "warn"} /></td>
               <td className="small muted">{r.rationale}</td><td className="small id">{r.result ? Object.values(r.result).join(" · ") : r.route === "PROCURE" ? "See procurement" : "Pending"}</td></tr>))}</tbody>
         </table>
+      </div>
+      <div className="panel">
+        <CardHead title="Where each part comes from" icon={Package} />
+        {plan.map((r: any) => (
+          <div key={r.part_number} style={{ marginBottom: 12 }}>
+            <div><span className="id">{r.part_number}</span> <span className="small muted">{r.description} · qty {r.qty}</span></div>
+            <PartsJourney row={r} pr={items.find((i: any) => i.part_number === r.part_number)} />
+          </div>
+        ))}
       </div>
       {items.map((i: any) => (
         <div className="panel" key={i.part_number}>

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertOctagon, Clock, CloudOff, Database, FlaskConical, Lock, Play, RotateCcw, ServerCrash, ShieldAlert, Snowflake, Timer, Trash2, Waves } from "lucide-react";
+import { AlertOctagon, Clock, CloudOff, Database, FlaskConical, Lock, Play, RotateCcw, ServerCrash, ShieldAlert, Snowflake, Timer, Trash2, Waves } from "../components/icons";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, fmtTs, useApi, useIdentity } from "../api";

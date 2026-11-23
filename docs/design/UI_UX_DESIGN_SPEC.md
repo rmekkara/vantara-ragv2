@@ -100,6 +100,30 @@ All numbers use `font-variant-numeric: tabular-nums`.
 | `--t-footnote` | 12 / 16 / 400 | Meta lines |
 | `--t-caption` | 11 / 13 / 500 / +0.02em | Table headers, chip labels (sentence case, not uppercase) |
 
+### 3b. Revision 3: from generic to plant-specific (supersedes parts of 3a, 4, 5 and 8)
+
+1. **Glass only on the navigation layer** (Apple HIG: Liquid Glass belongs to controls/navigation, not content). Sidebar,
+   toolbar, menus, dialogs and toasts stay frosted; cards, tables, notices and inputs are solid `--surface`. The ambient
+   colour layer is removed — content scrolling under the sticky toolbar is what the glass refracts.
+2. **Grey first (ISA-101 high-performance HMI).** Normal and informational states (`b-ok`, `b-info`, `b-teal`, `b-stub`,
+   `b-muted`) render grey with a hollow marker; only abnormal states use colour (orange = needs attention, red = alarm /
+   refused / failed). Completed workflow stages are graphite, not green. Accent blue is reserved for interaction and for
+   the thing being acted on (booked window, active parts route).
+3. **Home is a desk, not a dashboard.** `/` shows a "Needs you now" decision queue (items for your role first, other teams
+   below) next to a role panel: plant floor map (Maintenance Manager, VP, Admin, Technician), shift loading + booked
+   windows (Planner), SOP 12-month validity + recent refusals (EHS), requisitions (Procurement). KPI tiles are replaced
+   by a one-line status sentence.
+4. **Domain visuals.** 48-hour vibration / temperature sparklines in the machine table (`fleet.spark`), a time-proportional
+   shift timeline with a "now" marker and the maintenance window (Planning page, workflow Planning tab, Planner desk), and
+   a parts journey (own store → transfer in → buy) on the workflow Spares tab and Spares page.
+5. **Icons:** IBM Carbon (`@carbon/icons-react`) via `components/icons.tsx`, plus custom square-cap glyphs for VMC, IMM,
+   TURN and GRIND used on the floor map and machine table.
+6. **Plant language and less label noise.** `PLANT_WORDS` maps system states to shop-floor wording ("Needs EHS sign-off",
+   "On hold · system down", "From own store"). Machines show one status per row. "Stub" is a quiet italic note, not a pill.
+7. **Motion on frequent screens:** no staggered card/row reveals on page load; rows fade in 140 ms without movement; chart
+   draw-in kept only on first mount. Route transitions, tabs, status crossfades, approvals, menus, dialogs and toasts keep
+   their animations (they explain a change).
+
 ### 3a. Corners and glass material (revision 2)
 
 **Square corners everywhere.** Product decision: no rounded edges. All `--radius-*` tokens are `0`, and a global

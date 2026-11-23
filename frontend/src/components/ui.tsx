@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertOctagon, AlertTriangle, CheckCircle2, FlaskConical, Inbox, Info, LucideIcon, RotateCcw } from "lucide-react";
+import { AlertOctagon, AlertTriangle, CheckCircle2, FlaskConical, Inbox, Info, IconType, RotateCcw } from "./icons";
 import { Component, ReactNode } from "react";
 import { pillSwap } from "../design/motion";
 import { AnimatedNumber, Presence } from "./motion";
@@ -22,8 +22,23 @@ export function tone(status?: string | null): string {
   return "info";
 }
 
-/** SCREAMING_SNAKE -> "Sentence case" (codes with digits such as P1-CRITICAL stay as-is). */
+/** Shop-floor wording for system states (what an operator would say). */
+export const PLANT_WORDS: Record<string, string> = {
+  ANOMALY_RECEIVED: "Warning received", DIAGNOSING: "Diagnosing", SAFETY_CHECK: "Safety check", WORK_ORDER_DRAFTED: "WO drafted",
+  WAITING_MAINTENANCE_REVIEW: "Needs maintenance review", WAITING_SAFETY_APPROVAL: "Needs EHS sign-off", WAITING_WORK_ORDER_APPROVAL: "Needs WO release",
+  WAITING_PLANNER: "Needs planner", WAITING_VP_APPROVAL: "Needs VP override", WAITING_PROCUREMENT_APPROVAL: "Needs PR approval",
+  SCHEDULING: "Booking window", CHECKING_SPARES: "Checking stores", PROCUREMENT: "Ordering parts", FINALIZING: "Finalising",
+  READY_FOR_MAINTENANCE: "Planned", MONITORING_ONLY: "Watching", FAILED_SAFE: "Stopped safely", SAFETY_BLOCKED: "Refused · permit work",
+  ESCALATED: "Escalated", REJECTED: "Rejected", CANCELLED: "Cancelled", HELD_DEPENDENCY: "On hold · system down", QUEUED_OFFLINE: "Queued · Plant 2 offline",
+  HIGH: "High risk", MEDIUM: "Watch", LOW: "Normal", UNKNOWN: "No score",
+  RESERVE_LOCAL: "From own store", TRANSFER: "Transfer in", PROCURE: "Buy", IN_TRANSIT: "In transit", RESERVED: "Reserved",
+  HUMAN_SAFETY_APPROVAL: "EHS sign-off", REFUSE_EHS_ESCALATION: "Refused", NO_VALID_SOP: "No valid SOP", PASS: "Clear",
+  PENDING_APPROVAL: "Awaiting approval", RELEASED: "Released", SCHEDULED: "Scheduled", DRAFT: "Draft", BREAKDOWN: "Breakdown", CORRECTIVE: "Corrective",
+};
+
+/** SCREAMING_SNAKE -> plant wording or "Sentence case" (codes with digits such as P1-CRITICAL stay as-is). */
 export function humanize(s: string): string {
+  if (PLANT_WORDS[s]) return PLANT_WORDS[s];
   if (!/^[A-Z_ >:,.-]+$/.test(s) || /\d/.test(s)) return s;
   const t = s.replace(/_/g, " ").toLowerCase();
   return t.charAt(0).toUpperCase() + t.slice(1);
@@ -43,11 +58,12 @@ export function Badge({ s, t, raw }: { s?: string | null; t?: string; raw?: bool
   );
 }
 
-export function Stub({ show = true, label = "Stub" }: { show?: boolean; label?: string }) {
-  return show ? <span className="badge b-stub" title="Temporary stub behind the teammate adapter contract">{label}</span> : null;
+/** Quiet provenance note (not a pill): teammate component running as a stub. */
+export function Stub({ show = true, label = "stub" }: { show?: boolean; label?: string }) {
+  return show ? <span className="stub-note" title="Temporary stub behind the teammate adapter contract">{label}</span> : null;
 }
 
-export function Kpi({ label, value, note, tone: t, icon: Icon, format }: { label: string; value: ReactNode | number; note?: ReactNode; tone?: string; icon?: LucideIcon; format?: (n: number) => string }) {
+export function Kpi({ label, value, note, tone: t, icon: Icon, format }: { label: string; value: ReactNode | number; note?: ReactNode; tone?: string; icon?: IconType; format?: (n: number) => string }) {
   return (
     <div className={`kpi ${t ?? ""}`}>
       <div className="kpi-top"><label>{label}</label>{Icon && <Icon size={15} />}</div>
@@ -70,10 +86,10 @@ export function KV({ rows }: { rows: [string, ReactNode][] }) {
   );
 }
 
-const NOTICE_ICON: Record<string, LucideIcon> = { bad: AlertOctagon, warn: AlertTriangle, info: Info, ok: CheckCircle2, stub: FlaskConical };
+const NOTICE_ICON: Record<string, IconType> = { bad: AlertOctagon, warn: AlertTriangle, info: Info, ok: CheckCircle2, stub: FlaskConical };
 
 /** Inline message. Mount = height reveal, unmount = collapse. Use `show` to toggle. */
-export function Notice({ tone: t = "info", show = true, children, icon }: { tone?: string; show?: boolean; children: ReactNode; icon?: LucideIcon }) {
+export function Notice({ tone: t = "info", show = true, children, icon }: { tone?: string; show?: boolean; children: ReactNode; icon?: IconType }) {
   const Icon = icon ?? NOTICE_ICON[t] ?? Info;
   return (
     <Presence show={show}>
@@ -88,7 +104,7 @@ export function Err({ e }: { e?: string | null }) {
   return <Notice tone="bad" show={!!e}>{e}</Notice>;
 }
 
-export function Empty({ children, icon: Icon = Inbox }: { children: ReactNode; icon?: LucideIcon }) {
+export function Empty({ children, icon: Icon = Inbox }: { children: ReactNode; icon?: IconType }) {
   return (
     <motion.div className="empty" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.24 } }}>
       <span className="empty-icon"><Icon size={18} /></span>
@@ -131,7 +147,7 @@ export function PageHead({ title, sub, actions, eyebrow }: { title: ReactNode; s
   );
 }
 
-export function CardHead({ title, icon: Icon, color, trailing }: { title: ReactNode; icon?: LucideIcon; color?: string; trailing?: ReactNode }) {
+export function CardHead({ title, icon: Icon, color, trailing }: { title: ReactNode; icon?: IconType; color?: string; trailing?: ReactNode }) {
   return (
     <div className="phead">
       <h2>{Icon && <span className="icon-chip" style={{ ["--c" as any]: color }}><Icon size={15} /></span>}{title}</h2>

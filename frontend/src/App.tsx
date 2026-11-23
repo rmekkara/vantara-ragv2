@@ -1,8 +1,8 @@
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from "framer-motion";
 import {
-  Activity, AlertOctagon, Boxes, CalendarClock, Check, ClipboardList, Clock, Factory, FlaskConical, HardHat, LayoutGrid, LucideIcon,
+  Activity, AlertOctagon, Boxes, CalendarClock, Check, ClipboardList, Clock, Factory, FlaskConical, HardHat, LayoutGrid, IconType,
   Radio, ScrollText, Server, Settings2, ShieldCheck, ShoppingCart, UserCog, Wrench, Workflow, Briefcase, ChevronDown, Lock,
-} from "lucide-react";
+} from "./components/icons";
 import { useState } from "react";
 import { NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { ROLES, Role, fmtTs, setIdentity, useApi, useIdentity } from "./api";
@@ -17,7 +17,7 @@ import DemoLab from "./pages/DemoLab";
 import MachineDetail from "./pages/MachineDetail";
 import Machines from "./pages/Machines";
 import Observability from "./pages/Observability";
-import Overview from "./pages/Overview";
+import Home from "./pages/Home";
 import Planning from "./pages/Planning";
 import Procurement from "./pages/Procurement";
 import Settings from "./pages/Settings";
@@ -27,15 +27,15 @@ import WorkflowDetail from "./pages/WorkflowDetail";
 import Workflows from "./pages/Workflows";
 import WorkOrders from "./pages/WorkOrders";
 
-const NAV: { section: string; items: [string, string, LucideIcon][] }[] = [
-  { section: "Operate", items: [["/", "Overview", LayoutGrid], ["/machines", "Machines", Factory], ["/workflows", "Workflows", Workflow], ["/approvals", "Approvals", ShieldCheck]] },
+const NAV: { section: string; items: [string, string, IconType][] }[] = [
+  { section: "Operate", items: [["/", "Home", LayoutGrid], ["/machines", "Machines", Factory], ["/workflows", "Workflows", Workflow], ["/approvals", "Approvals", ShieldCheck]] },
   { section: "Plan & supply", items: [["/planning", "Planning", CalendarClock], ["/work-orders", "Work Orders", ClipboardList], ["/spares", "Spares & Inventory", Boxes], ["/procurement", "Procurement", ShoppingCart]] },
   { section: "Shop floor", items: [["/technician", "Technician Assistant", Wrench]] },
   { section: "Trust", items: [["/observability", "Observability", Activity], ["/audit", "Audit Trail", ScrollText]] },
   { section: "Admin", items: [["/demo", "Failure Lab", FlaskConical], ["/settings", "Settings", Settings2]] },
 ];
 
-export const ROLE_ICON: Record<Role, LucideIcon> = {
+export const ROLE_ICON: Record<Role, IconType> = {
   "Maintenance Manager": UserCog, Planner: CalendarClock, EHS: HardHat, "Procurement Manager": ShoppingCart,
   "VP Manufacturing": Briefcase, Technician: Wrench, Admin: Lock,
 };
@@ -157,7 +157,6 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <ToastProvider>
         <ConfirmProvider>
-          <div className="ambient" aria-hidden="true"><span className="a1" /><span className="a2" /><span className="a3" /><span className="a4" /></div>
           <div className="shell">
             <Sidebar pending={pend?.length ?? 0} />
             <div className="main">
@@ -168,7 +167,7 @@ export default function App() {
                   <Page key={loc.pathname}>
                     <ErrorBoundary>
                       <Routes location={loc}>
-                        <Route path="/" element={<Overview />} />
+                        <Route path="/" element={<Home />} />
                         <Route path="/machines" element={<Machines />} />
                         <Route path="/machines/:id" element={<MachineDetail />} />
                         <Route path="/workflows" element={<Workflows />} />

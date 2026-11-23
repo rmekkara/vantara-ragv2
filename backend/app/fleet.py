@@ -29,6 +29,11 @@ def _score_one(m: dict[str, Any], now: pd.Timestamp, stale_h: float) -> dict[str
         out["data_quality"] = {"usable": q["usable"], "issues": q["issues"], "age_hours": q.get("age_hours"), "source": res["source"],
                                "unit_conversions": norm.get("unit_conversions", 0)}
         out["latest_ts"] = q.get("latest_ts")
+        tail = df[df.ts > now - pd.Timedelta(hours=48)] if not df.empty else df
+        if len(tail):  # 24-point trend of the last 48 h for sparklines (display only)
+            step = max(1, len(tail) // 24)
+            out["spark"] = {sig: [None if pd.isna(v) else round(float(v), 2) for v in tail[sig].iloc[::step].tail(24)]
+                            for sig in ("vibration_rms", "temperature") if sig in tail}
         if faults.get()["ml_down"]:
             out["ml_error"] = "ML adapter unavailable"
         elif q["usable"]:

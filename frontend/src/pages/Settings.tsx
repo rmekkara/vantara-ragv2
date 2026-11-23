@@ -1,4 +1,4 @@
-import { FileText, Lock, Network, RefreshCw, Shield, SlidersHorizontal } from "lucide-react";
+import { FileText, Lock, Network, RefreshCw, Shield, SlidersHorizontal } from "../components/icons";
 import { useEffect, useState } from "react";
 import { api, inr, useApi, useIdentity } from "../api";
 import { Swap } from "../components/motion";

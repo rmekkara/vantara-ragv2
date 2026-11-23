@@ -1,10 +1,11 @@
-import { CalendarClock, CalendarRange, Clock, Send } from "lucide-react";
+import { CalendarClock, CalendarRange, Clock, Send } from "../components/icons";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { fmtTs, useApi } from "../api";
 import { Segmented } from "../components/controls";
 import MachinePicker from "../components/MachinePicker";
 import { Swap } from "../components/motion";
+import { ShiftTimeline } from "../components/viz";
 import { Badge, CardHead, Empty, Err, PageHead, PageSkeleton } from "../components/ui";
 
 // Accessible fills: white text >= 4.5:1 on every cell
@@ -23,7 +24,6 @@ export default function Planning() {
         <MachinePicker value={machine} onChange={(v) => { setMachine(v); setSp({ machine: v }); }} />
         <span className="field">Repair duration</span>
         <Segmented label="Duration" value={dur} onChange={setDur} options={[["4", "4 h"], ["8", "8 h"], ["12", "12 h"], ["24", "24 h"]]} />
-        <div className="legend">{Object.entries(COLORS).map(([k, c]) => <span key={k}><i style={{ background: c }} />{k === "NO_LOAD" ? "No load" : k}</span>)}</div>
       </div>
       <Err e={error} />
       <Swap k={data ? `d${machine}` : "l"}>
@@ -31,13 +31,7 @@ export default function Planning() {
           <div className="grid g-side">
             <div className="panel">
               <CardHead title="Shifts · next 7 days" icon={CalendarRange} trailing={<span className="small muted">No-load share {data.no_load_share === null ? "–" : `${Math.round(data.no_load_share * 100)}%`} · planners want ~48 h notice</span>} />
-              <div className="sched-grid">
-                {data.schedule.map((s: any, i: number) => {
-                  const past = new Date(s.shift_start).getTime() < now;
-                  return <div key={s.shift_start} className="sched-cell" title={`${fmtTs(s.shift_start)} · shift ${s.shift} · ${s.order_priority} · ${s.customer || "-"} · qty ${s.planned_qty}`}
-                    style={past ? { background: "var(--fill-hover)", color: "var(--label-2)", animationDelay: `${Math.min(i, 30) * 12}ms` } : { background: COLORS[s.order_priority] ?? "#5E5E63", animationDelay: `${Math.min(i, 30) * 12}ms` }}>{s.shift_start.slice(8, 10)}{s.shift}</div>;
-                })}
-              </div>
+              <ShiftTimeline schedule={data.schedule} now={data.sim_clock} window={data.requests.find((r: any) => r.selected)?.selected ? { start: data.requests.find((r: any) => r.selected)?.selected.start, hours: data.requests.find((r: any) => r.selected)?.selected.duration_hours, label: "Booked maintenance window" } : null} />
               <div className="sep" />
               <div className="table-wrap" style={{ maxHeight: 380 }}>
                 <table>

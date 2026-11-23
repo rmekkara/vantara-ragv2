@@ -1,4 +1,4 @@
-import { FileSpreadsheet, Receipt, Scale, Truck } from "lucide-react";
+import { FileSpreadsheet, Receipt, Scale, Truck } from "../components/icons";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { inr, useApi } from "../api";

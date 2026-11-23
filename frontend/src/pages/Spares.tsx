@@ -1,9 +1,10 @@
-import { Boxes, Package, Route } from "lucide-react";
+import { Boxes, Package, Route } from "../components/icons";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { inrShort, useApi } from "../api";
 import MachinePicker from "../components/MachinePicker";
 import { Swap } from "../components/motion";
+import { PartsJourney } from "../components/viz";
 import { Badge, CardHead, Empty, Err, PageHead, PageSkeleton } from "../components/ui";
 
 export default function Spares() {
@@ -45,7 +46,7 @@ export default function Spares() {
             {data.workflow_plans.map((w: any) => (
               <div className="panel" key={w.workflow_id}>
                 <CardHead title={<>Routing · <Link className="id" to={`/workflows/${w.workflow_id}`}>{w.workflow_id}</Link></>} icon={Route} />
-                {w.plan.map((r: any) => <div key={r.part_number} className="check"><span className="id">{r.part_number}</span> <Badge s={r.route} t={r.route === "RESERVE_LOCAL" ? "ok" : r.route === "TRANSFER" ? "teal" : "warn"} /> <span className="small muted">{r.rationale}</span> {r.result && <span className="id small">→ {Object.values(r.result).join(" · ")}</span>}</div>)}
+                {w.plan.map((r: any) => <div key={r.part_number} style={{ marginBottom: 12 }}><span className="id">{r.part_number}</span> <span className="small muted">{r.description}</span><PartsJourney row={r} /></div>)}
               </div>
             ))}
             {!data.workflow_plans.length && <Empty icon={Package}>No workflow has planned spares for this machine yet.</Empty>}

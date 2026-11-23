@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Activity, CheckCircle2, ChevronDown, Cpu, Database, Gauge, LineChart, Network, PieChart, Target, Timer, TrendingUp, XCircle } from "lucide-react";
+import { Activity, CheckCircle2, ChevronDown, Cpu, Database, Gauge, LineChart, Network, PieChart, Target, Timer, TrendingUp, XCircle } from "../components/icons";
 import { useState } from "react";
 import { pct, useApi } from "../api";
 import { Collapse, Swap } from "../components/motion";

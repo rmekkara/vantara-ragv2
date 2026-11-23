@@ -44,7 +44,7 @@ def machines() -> dict[str, Any]:
         out.append({**m, "pilot": m["machine_class"] in fleet.PILOT_CLASSES, "health_score": ml.get("health_score"),
                     "anomaly_score": ml.get("anomaly_score"), "risk": ml.get("risk"), "predicted_failure_window": ml.get("predicted_failure_window"),
                     "main_signals": ml.get("main_signals", []), "model_version": ml.get("model_version"), "ml_is_stub": ml.get("is_stub"),
-                    "latest_ts": r.get("latest_ts"), "data_quality": r.get("data_quality"), "scan_error": r.get("error") or r.get("ml_error"),
+                    "latest_ts": r.get("latest_ts"), "spark": r.get("spark"), "data_quality": r.get("data_quality"), "scan_error": r.get("error") or r.get("ml_error"),
                     "active_workflow": active.get(m["machine_id"]), "active_work_order": wo_by_m.get(m["machine_id"])})
     return {"machines": out, "scan": fleet.status()}
 

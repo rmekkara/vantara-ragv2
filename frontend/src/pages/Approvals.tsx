@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "../components/icons";
 import { useState } from "react";
 import { useApi, useIdentity } from "../api";
 import ApprovalCard from "../components/ApprovalCard";

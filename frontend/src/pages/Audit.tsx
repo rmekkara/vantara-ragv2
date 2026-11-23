@@ -1,4 +1,4 @@
-import { Database, ScrollText, Search } from "lucide-react";
+import { Database, ScrollText, Search } from "../components/icons";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { fmtTs, useApi } from "../api";

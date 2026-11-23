@@ -1,5 +1,5 @@
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
-import { Check, ChevronsUpDown, Search } from "lucide-react";
+import { Check, ChevronsUpDown, Search } from "./icons";
 import { KeyboardEvent, ReactNode, useId, useMemo, useRef, useState } from "react";
 import { dur, ease, spring } from "../design/motion";
 import { Popover } from "./overlays";

@@ -1,4 +1,4 @@
-import { Workflow } from "lucide-react";
+import { Workflow } from "../components/icons";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { fmtTs, useApi } from "../api";
