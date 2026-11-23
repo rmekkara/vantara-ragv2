@@ -1,11 +1,12 @@
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from "framer-motion";
 import {
   Activity, AlertOctagon, Boxes, CalendarClock, Check, ClipboardList, Clock, Factory, FlaskConical, HardHat, LayoutGrid, IconType,
-  Radio, ScrollText, Server, Settings2, ShieldCheck, ShoppingCart, UserCog, Wrench, Workflow, Briefcase, ChevronDown, Lock,
+  Radio, ScrollText, Server, Settings2, ShieldCheck, ShoppingCart, Wrench, Workflow, ChevronDown, Lock, LogOut,
 } from "./components/icons";
-import { useState } from "react";
-import { NavLink, Route, Routes, useLocation } from "react-router-dom";
-import { ROLES, Role, fmtTs, setIdentity, useApi, useIdentity } from "./api";
+import { ReactNode, useState } from "react";
+import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { fmtTs, scopeLabel, setIdentity, signOut, useApi, useIdentity, useSession } from "./api";
+import { ROLE_INFO, View, canView, viewForPath } from "./roles";
 import { Wordmark } from "./components/Logo";
 import { Page, Presence, Swap } from "./components/motion";
 import { ConfirmProvider, Popover, ToastProvider } from "./components/overlays";
@@ -18,6 +19,7 @@ import MachineDetail from "./pages/MachineDetail";
 import Machines from "./pages/Machines";
 import Observability from "./pages/Observability";
 import Home from "./pages/Home";
+import Login, { ROLE_ICON } from "./pages/Login";
 import Planning from "./pages/Planning";
 import Procurement from "./pages/Procurement";
 import Settings from "./pages/Settings";
@@ -35,10 +37,6 @@ const NAV: { section: string; items: [string, string, IconType][] }[] = [
   { section: "Admin", items: [["/demo", "Failure Lab", FlaskConical], ["/settings", "Settings", Settings2]] },
 ];
 
-export const ROLE_ICON: Record<Role, IconType> = {
-  "Maintenance Manager": UserCog, Planner: CalendarClock, EHS: HardHat, "Procurement Manager": ShoppingCart,
-  "VP Manufacturing": Briefcase, Technician: Wrench, Admin: Lock,
-};
 
 function isActive(path: string, to: string) {
   return to === "/" ? path === "/" : path === to || path.startsWith(to + "/");
@@ -46,12 +44,14 @@ function isActive(path: string, to: string) {
 
 function Sidebar({ pending }: { pending: number }) {
   const loc = useLocation();
+  const { role } = useIdentity();
+  const nav = NAV.map((g) => ({ ...g, items: g.items.filter(([to]) => canView(role, viewForPath(to))) })).filter((g) => g.items.length);
   return (
     <aside className="sidebar">
       <Wordmark />
       <LayoutGroup id="nav">
         <nav aria-label="Primary">
-          {NAV.map((g) => (
+          {nav.map((g) => (
             <div key={g.section}>
               <div className="nav-section">{g.section}</div>
               {g.items.map(([to, label, Icon]) => {
@@ -86,36 +86,52 @@ function Sidebar({ pending }: { pending: number }) {
 function RoleMenu() {
   const id = useIdentity();
   const [open, setOpen] = useState(false);
-  const initials = id.user.split(/[.\s_-]/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("") || "?";
+  const RI = ROLE_ICON[id.role];
+  const scope = scopeLabel(id);
   return (
     <div style={{ position: "relative" }}>
       <button className="role-trigger" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <span className="avatar">{initials}</span>
-        <span className="who"><b><Swap k={id.role} inline>{id.role}</Swap></b><span>Demo role</span></span>
+        <span className="avatar"><RI size={15} /></span>
+        <span className="who"><b><Swap k={id.role} inline>{id.role}</Swap></b><span>{scope ?? "All plants"}</span></span>
         <ChevronDown size={14} color="var(--label-3)" />
       </button>
-      <Popover open={open} onClose={() => setOpen(false)} width={270}>
-        <div className="menu-caption">Acting as — capstone role simulation, not production IAM. The server enforces roles on every decision.</div>
-        <div style={{ padding: "4px 6px 6px" }}>
-          <input style={{ width: "100%" }} value={id.user} onChange={(e) => setIdentity({ role: id.role, user: e.target.value })} aria-label="Your name" />
+      <Popover open={open} onClose={() => setOpen(false)} width={300}>
+        <div className="menu-caption">Signed in as (demo sign-in, not production IAM). The server enforces every rule.</div>
+        <div style={{ padding: "4px 10px 8px" }}>
+          <div style={{ fontWeight: 600 }}>{id.role}{scope ? ` · ${scope}` : ""}</div>
+          <div className="small muted">{ROLE_INFO[id.role].who}</div>
+          <div className="small" style={{ marginTop: 6 }}><b>Can do:</b> {ROLE_INFO[id.role].does}</div>
+          <div className="small muted"><b>Can't:</b> {ROLE_INFO[id.role].cant}</div>
+        </div>
+        <div style={{ padding: "0 6px 6px" }}>
+          <label className="small muted" htmlFor="who-name" style={{ padding: "0 4px" }}>Name shown in the audit trail</label>
+          <input id="who-name" style={{ width: "100%" }} value={id.user} onChange={(e) => setIdentity({ ...id, user: e.target.value })} />
         </div>
         <div className="menu-sep" />
         <div role="menu">
-          {ROLES.map((r) => {
-            const RI = ROLE_ICON[r];
-            return (
-              <button key={r} role="menuitemradio" aria-checked={r === id.role} className="menu-item" onClick={() => { setIdentity({ role: r, user: id.user }); setOpen(false); }}>
-                <RI size={15} color="var(--label-2)" />{r}{r === id.role && <Check size={14} className="check" />}
-              </button>
-            );
-          })}
+          <button role="menuitem" className="menu-item" onClick={() => { setOpen(false); signOut(); }}><LogOut size={15} color="var(--label-2)" />Switch role / sign out</button>
         </div>
       </Popover>
     </div>
   );
 }
 
+/** Page guard: the role list decides which pages open. The backend refuses the same views. */
+function Guard({ view, children }: { view: View; children: ReactNode }) {
+  const { role } = useIdentity();
+  if (canView(role, view)) return <>{children}</>;
+  return (
+    <div className="restricted">
+      <Lock size={28} color="var(--label-2)" />
+      <h2 style={{ margin: 0 }}>Not available to {role}</h2>
+      <p className="muted" style={{ margin: 0 }}>{ROLE_INFO[role].who} see: {ROLE_INFO[role].sees.charAt(0).toLowerCase() + ROLE_INFO[role].sees.slice(1)}. This page is outside that, and the server refuses its data too.</p>
+      <Link to="/"><button className="primary">Go to {ROLE_INFO[role].desk}</button></Link>
+    </div>
+  );
+}
+
 function Toolbar() {
+  const id = useIdentity();
   const { data: st } = useApi<any>("/api/demo/state", 5000);
   const clock = st?.sim_clock;
   const day = clock ? new Date(clock).toLocaleDateString("en-GB", { weekday: "short", timeZone: "Asia/Kolkata" }) : "";
@@ -124,10 +140,11 @@ function Toolbar() {
   const p2 = p2off === undefined || p2off === null ? "–" : p2off ? "Offline · edge" : "Online";
   return (
     <header className="toolbar">
-      <span className="chip"><Clock size={14} /><span className="chip-label">Sim clock</span><b><Swap k={clock ?? "-"} inline>{clock ? `${day} ${fmtTs(clock).slice(5)}` : "–"}</Swap></b></span>
+      <span className="chip"><Clock size={14} /><span className="chip-label opt">Sim clock</span><b><Swap k={clock ?? "-"} inline>{clock ? `${day} ${fmtTs(clock).slice(5)}` : "–"}</Swap></b></span>
       <span className={`chip ${p2off ? "warn" : p2off === false ? "ok" : ""}`}><span className="live-dot" /><span className="chip-label">Plant 2</span><b><Swap k={p2} inline>{p2}</Swap></b></span>
       <span className={`chip ${apiUp === "UP" ? "ok" : apiUp ? "bad" : ""}`}><Server size={14} /><span className="chip-label">Enterprise APIs</span><b><Swap k={apiUp ?? "-"} inline>{apiUp === "UP" ? "Up" : apiUp ?? "–"}</Swap></b></span>
-      <span className="chip"><Radio size={14} /><span className="chip-label">Pilot</span><b>IMM + VMC</b></span>
+      <span className="chip pilot"><Radio size={14} /><span className="chip-label">Pilot</span><b>IMM + VMC</b></span>
+      {id.plant && <span className="chip"><Factory size={14} /><span className="chip-label opt">Your plant</span><b>{id.plant}</b></span>}
       <span className="spacer" />
       <RoleMenu />
     </header>
@@ -135,6 +152,7 @@ function Toolbar() {
 }
 
 function ChaosBanner() {
+  const { role } = useIdentity();
   const { data: st } = useApi<any>("/api/demo/state", 5000);
   const active: string[] = st?.active_conditions ?? [];
   return (
@@ -143,52 +161,56 @@ function ChaosBanner() {
         <div className="chaos-inner">
           <AlertOctagon size={16} />
           <span>Failure injection active: <Swap k={active.join("|")} inline>{active.join(" · ")}</Swap> — behaviour you see may be caused by these conditions.</span>
-          <NavLink to="/demo">Open Failure Lab</NavLink>
+          {canView(role, "demo") && <NavLink to="/demo">Open Failure Lab</NavLink>}
         </div>
       </div>
     </Presence>
   );
 }
 
-export default function App() {
-  const { data: pend } = useApi<any[]>("/api/approvals?status=PENDING", 5000);
+const ROUTES: [string, View, ReactNode][] = [
+  ["/", "home", <Home />], ["/machines", "machines", <Machines />], ["/machines/:id", "machines", <MachineDetail />],
+  ["/workflows", "workflows", <Workflows />], ["/workflows/:id", "workflows", <WorkflowDetail />], ["/planning", "planning", <Planning />],
+  ["/work-orders", "work-orders", <WorkOrders />], ["/spares", "spares", <Spares />], ["/procurement", "procurement", <Procurement />],
+  ["/approvals", "approvals", <Approvals />], ["/technician", "technician", <Technician />], ["/observability", "observability", <Observability />],
+  ["/audit", "audit", <Audit />], ["/demo", "demo", <DemoLab />], ["/settings", "settings", <Settings />],
+];
+
+function Shell() {
+  const { role } = useIdentity();
+  const { data: pend } = useApi<any[]>(canView(role, "approvals") ? "/api/approvals?status=PENDING" : null, 5000);
   const loc = useLocation();
+  return (
+    <motion.div className="shell" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}>
+      <Sidebar pending={pend?.length ?? 0} />
+      <div className="main">
+        <Toolbar />
+        <ChaosBanner />
+        <main className="content">
+          <AnimatePresence mode="wait" initial={false}>
+            <Page key={loc.pathname}>
+              <ErrorBoundary>
+                <Routes location={loc}>
+                  {ROUTES.map(([path, view, el]) => <Route key={path} path={path} element={<Guard view={view}>{el}</Guard>} />)}
+                </Routes>
+              </ErrorBoundary>
+            </Page>
+          </AnimatePresence>
+        </main>
+      </div>
+    </motion.div>
+  );
+}
+
+export default function App() {
+  const session = useSession();
   return (
     <MotionConfig reducedMotion="user">
       <ToastProvider>
         <ConfirmProvider>
-          <div className="shell">
-            <Sidebar pending={pend?.length ?? 0} />
-            <div className="main">
-              <Toolbar />
-              <ChaosBanner />
-              <main className="content">
-                <AnimatePresence mode="wait" initial={false}>
-                  <Page key={loc.pathname}>
-                    <ErrorBoundary>
-                      <Routes location={loc}>
-                        <Route path="/" element={<Home />} />
-                        <Route path="/machines" element={<Machines />} />
-                        <Route path="/machines/:id" element={<MachineDetail />} />
-                        <Route path="/workflows" element={<Workflows />} />
-                        <Route path="/workflows/:id" element={<WorkflowDetail />} />
-                        <Route path="/planning" element={<Planning />} />
-                        <Route path="/work-orders" element={<WorkOrders />} />
-                        <Route path="/spares" element={<Spares />} />
-                        <Route path="/procurement" element={<Procurement />} />
-                        <Route path="/approvals" element={<Approvals />} />
-                        <Route path="/technician" element={<Technician />} />
-                        <Route path="/observability" element={<Observability />} />
-                        <Route path="/audit" element={<Audit />} />
-                        <Route path="/demo" element={<DemoLab />} />
-                        <Route path="/settings" element={<Settings />} />
-                      </Routes>
-                    </ErrorBoundary>
-                  </Page>
-                </AnimatePresence>
-              </main>
-            </div>
-          </div>
+          <AnimatePresence mode="wait">
+            {session ? <Shell key={`app-${session.role}-${session.plant ?? ""}-${session.crew ?? ""}`} /> : <Login key="login" />}
+          </AnimatePresence>
         </ConfirmProvider>
       </ToastProvider>
     </MotionConfig>

@@ -70,6 +70,7 @@ DEFAULT_SETTINGS: dict[str, object] = {
     "default_repair_hours": 6.0,
     "parts_min_history_share": 0.3,
     "curveball_enabled": True,
+    "sop_withdrawn": [],
 }
 
 SETTING_DESCRIPTIONS: dict[str, str] = {
@@ -91,4 +92,5 @@ SETTING_DESCRIPTIONS: dict[str, str] = {
     "default_repair_hours": "Fallback repair duration when no history is available",
     "parts_min_history_share": "R4 parts validation: keep a proposed part if used in at least this share of similar repairs (or named in the SOP)",
     "curveball_enabled": "Curveball rules (12-month SOPs, HV/confined refusal, Plant 2 edge fallback). OFF = pre-curveball baseline for comparison only",
+    "sop_withdrawn": "SOP versions EHS has withdrawn from use (managed on the EHS Safety desk, not here)",
 }

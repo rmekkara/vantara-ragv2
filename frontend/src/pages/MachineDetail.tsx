@@ -2,7 +2,8 @@ import { Activity, ArrowUpRight, CalendarClock, ClipboardList, CircleGauge, Gaug
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { api, fmtTs, inrShort, useApi } from "../api";
+import { api, fmtTs, inrShort, useApi, useIdentity } from "../api";
+import { canView } from "../roles";
 import { Segmented } from "../components/controls";
 import { Swap } from "../components/motion";
 import { useToast } from "../components/overlays";
@@ -38,6 +39,7 @@ export default function MachineDetail() {
   const { id } = useParams();
   const nav = useNavigate();
   const toast = useToast();
+  const { role } = useIdentity();
   const [hours, setHours] = useState("72");
   const { data, error } = useApi<any>(`/api/machines/${id}`, 15000);
   const { data: sens, error: sErr } = useApi<any>(`/api/machines/${id}/sensors?hours=${hours}`, 30000);
@@ -47,7 +49,7 @@ export default function MachineDetail() {
   const m = data?.machine;
   const ml = data?.ml;
   const rows = (sens?.readings ?? []).map((r: any) => ({ ...r, t: r.timestamp.slice(5, 16).replace("T", " "), running: r.machine_state === "RUNNING" ? 1 : 0 }));
-  const active = (data?.workflows ?? []).find((w: any) => !["READY_FOR_MAINTENANCE", "FAILED_SAFE", "ESCALATED", "SAFETY_BLOCKED", "REJECTED", "MONITORING_ONLY", "CANCELLED", "COMPLETED"].includes(w.status));
+  const active = (data?.workflows ?? []).find((w: any) => !["FAILED_SAFE", "ESCALATED", "SAFETY_BLOCKED", "REJECTED", "MONITORING_ONLY", "CANCELLED", "COMPLETED"].includes(w.status));
 
   async function start(operator: boolean) {
     setBusy(true);
@@ -67,9 +69,10 @@ export default function MachineDetail() {
         title={<span className="row" style={{ gap: 12 }}>{id}{ml && <Badge s={ml.risk} />}</span>}
         sub={m ? `${m.class_name} · ${m.oem} ${m.model} · line ${m.line}` : <Skeleton w={280} />}
         actions={<>
-          <Link to={`/technician?machine=${id}`}><button><Wrench size={14} /> Technician Assistant</button></Link>
-          {active ? <Link to={`/workflows/${active.workflow_id}`}><button className="primary"><ArrowUpRight size={14} /> View active workflow</button></Link>
-            : <button className="primary" disabled={busy} onClick={() => start(false)}><Play size={14} /> Start predictive workflow</button>}
+          {canView(role, "technician") && <Link to={`/technician?machine=${id}`}><button><Wrench size={14} /> Technician Assistant</button></Link>}
+          {active ? (canView(role, "workflows") && <Link to={`/workflows/${active.workflow_id}`}><button className="primary"><ArrowUpRight size={14} /> View active workflow</button></Link>)
+            : role === "Maintenance Manager" ? <button className="primary" disabled={busy} onClick={() => start(false)}><Play size={14} /> Start predictive workflow</button>
+            : <span className="small muted">Workflows are started by the maintenance manager</span>}
         </>} />
       <Err e={error} />
       <Swap k={data ? "d" : "l"}>

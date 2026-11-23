@@ -19,7 +19,7 @@ import httpx
 BASE = "http://localhost:8100"
 
 
-def call(method: str, path: str, role: str = "Admin", user: str = "cli-demo", body: dict | None = None) -> dict:
+def call(method: str, path: str, role: str = "Product Owner", user: str = "cli-demo", body: dict | None = None) -> dict:
     r = httpx.request(method, BASE + path, headers={"X-Demo-Role": role, "X-Demo-User": user}, json=body, timeout=120)
     try:
         data = r.json()

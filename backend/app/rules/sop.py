@@ -19,6 +19,15 @@ from ..documents import Document, load, model_matches
 SOP_VALIDITY_MONTHS = 12  # policy constant, not UI-tunable
 
 
+def _withdrawn() -> set[str]:
+    """SOP versions EHS has withdrawn from use ('DOC@version'). Managed on the EHS Safety desk."""
+    try:
+        from .. import db
+        return set(db.setting("sop_withdrawn") or [])
+    except Exception:  # settings unavailable (e.g. offline unit test) -> nothing withdrawn
+        return set()
+
+
 def _version_key(v: str) -> tuple:
     try:
         return tuple(int(x) for x in v.split("-")[0].split("."))
@@ -57,6 +66,10 @@ def check(doc: Document, model: str, sim_now: pd.Timestamp, docs: list[Document]
 
     checks.append({"check": "content_indexed", "pass": doc.indexed,
                    "detail": "text indexed" if doc.indexed else "scanned image not OCR'd / not indexed (R3 OCR pending)"})
+
+    withdrawn = f"{doc.doc_id}@{doc.version}" in _withdrawn()
+    checks.append({"check": "ehs_not_withdrawn", "pass": not withdrawn,
+                   "detail": "withdrawn from use by EHS" if withdrawn else "not withdrawn by EHS"})
 
     return {"doc_id": doc.doc_id, "version": doc.version, "status": doc.status, "approval_date": doc.approval_date,
             "eligible": all(c["pass"] for c in checks), "checks": checks, "title": doc.title}

@@ -9,12 +9,12 @@ import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from .. import approvals, db, fleet, offline_queue, orchestrator, runtime
+from .. import approvals, db, fleet, jobs, offline_queue, orchestrator, runtime
 from ..adapters.enterprise import admin, cmms, historian, inventory, planning, procurement, suppliers
 from ..adapters.enterprise.base import ApiError, DependencyError
 from ..agents import technician
 from ..rules.thresholds import PR_APPROVAL_LIMIT_INR
-from .deps import demo_identity, dependency_http
+from .deps import can_view, check_plant, crew_of, deny_roles, dependency_http, require_roles
 
 router = APIRouter(prefix="/api", tags=["operations"])
 
@@ -27,7 +27,7 @@ def _states() -> list[dict[str, Any]]:
 
 
 @router.get("/dashboard")
-def dashboard() -> dict[str, Any]:
+def dashboard(ident: dict = Depends(deny_roles("IT/OT Admin", "Technician"))) -> dict[str, Any]:
     try:
         ms = historian.list_machines()
     except (DependencyError, ApiError) as e:
@@ -69,7 +69,7 @@ def dashboard() -> dict[str, Any]:
         "kpis": {
             "pilot_machines": sum(1 for m in ms if m["machine_class"] in fleet.PILOT_CLASSES), "machines": len(ms),
             "high_risk": sum(1 for r in high if r["risk"] == "HIGH"), "medium_risk": sum(1 for r in high if r["risk"] == "MEDIUM"),
-            "open_predictive_wos": sum(1 for s in states if s["work_order"].get("cmms_id") and s["status"] not in DONE_SAFE),
+            "open_predictive_wos": sum(1 for s in states if s["work_order"].get("cmms_id") and s["status"] not in DONE_SAFE | {"COMPLETED"}),
             "pending_approvals": len(pend), "downtime_exposure_inr_24h": exposure, "parts_shortages": shortages,
             "plant2_link": "OFFLINE" if runtime.state().get("plant2_offline") else "ONLINE",
             "workflows_total": len(states), "workflows_active": len(active),
@@ -82,19 +82,28 @@ def dashboard() -> dict[str, Any]:
 
 
 @router.get("/work-orders")
-def work_orders() -> dict[str, Any]:
+def work_orders(ident: dict = Depends(deny_roles("IT/OT Admin", "Procurement Manager", "Plant Head", "VP Manufacturing", "Product Owner"))) -> dict[str, Any]:
     out = []
+    mine = crew_of(ident) if ident["role"] == "Technician" else None
     for s in _states():
         wo = s["work_order"]
         if not wo.get("draft"):
             continue
+        if ident["plant"] and s["machine"]["plant"] != ident["plant"]:
+            continue
+        job = jobs.view(s)
+        if ident["role"] == "Technician" and (not job or job["assigned_to"] != mine):
+            continue  # technicians see only work orders assigned to their crew
         out.append({"workflow_id": s["workflow_id"], "trace_id": s["trace_id"], "machine_id": s["machine"]["machine_id"], "cmms_id": wo.get("cmms_id"),
                     "status": wo.get("status") or ("QUEUED" if s["status"] == "QUEUED_OFFLINE" else "DRAFT_PENDING"),
                     "workflow_status": s["status"], "draft": wo["draft"], "confidence": (s.get("diagnosis") or {}).get("confidence"),
                     "predicted_failure_window": (s.get("ml") or {}).get("predicted_failure_window"),
-                    "scheduled": (s["schedule"].get("selected_window") or {}).get("start")})
+                    "scheduled": (s["schedule"].get("selected_window") or {}).get("start"), "job": job, "plant": s["machine"]["plant"],
+                    "machine_class": s["machine"].get("machine_class"), "model": s["machine"].get("model"),
+                    "window_hours": (s["schedule"].get("selected_window") or {}).get("hours") or wo["draft"].get("estimated_duration_hours")})
     try:
-        cm = [w for w in cmms.list_work_orders(limit=500) if w.get("source") == "api"]
+        cm = [w for w in cmms.list_work_orders(limit=500) if w.get("source") == "api"
+              and (not ident["plant"] or str(w.get("machine_id", "")).startswith(ident["plant"]))] if ident["role"] != "Technician" else []
         cmms_error = None
     except (DependencyError, ApiError) as e:
         cm, cmms_error = [], str(e)
@@ -102,7 +111,9 @@ def work_orders() -> dict[str, Any]:
 
 
 @router.get("/planning/{machine_id}")
-def planning_view(machine_id: str, duration_hours: float = Query(8, gt=0, le=72), days: int = Query(7, ge=1, le=28)) -> dict[str, Any]:
+def planning_view(machine_id: str, duration_hours: float = Query(8, gt=0, le=72), days: int = Query(7, ge=1, le=28),
+                  ident: dict = Depends(can_view("planning"))) -> dict[str, Any]:
+    check_plant(ident, machine_id)
     try:
         now = admin.sim_now()
         sched = planning.schedule(machine_id, start=(now - pd.Timedelta(hours=8)).isoformat(), end=(now + pd.Timedelta(days=days)).isoformat())
@@ -116,7 +127,8 @@ def planning_view(machine_id: str, duration_hours: float = Query(8, gt=0, le=72)
 
 
 @router.get("/spares/{machine_id}")
-def spares_view(machine_id: str) -> dict[str, Any]:
+def spares_view(machine_id: str, ident: dict = Depends(can_view("spares"))) -> dict[str, Any]:
+    check_plant(ident, machine_id)
     try:
         m = historian.get_machine(machine_id)
         if not m:
@@ -130,7 +142,7 @@ def spares_view(machine_id: str) -> dict[str, Any]:
 
 
 @router.get("/procurement")
-def procurement_view() -> dict[str, Any]:
+def procurement_view(ident: dict = Depends(can_view("procurement"))) -> dict[str, Any]:
     try:
         prs = procurement.list_requisitions()
         sups = suppliers.list_suppliers()
@@ -142,7 +154,7 @@ def procurement_view() -> dict[str, Any]:
 
 
 @router.get("/procurement/quotes/{part_number}")
-def quotes(part_number: str) -> list[dict[str, Any]]:
+def quotes(part_number: str, ident: dict = Depends(can_view("procurement"))) -> list[dict[str, Any]]:
     try:
         return suppliers.lead_times(part_number)
     except (DependencyError, ApiError) as e:
@@ -157,7 +169,8 @@ class AskIn(BaseModel):
 
 
 @router.post("/technician/ask")
-def ask(body: AskIn, ident: dict = Depends(demo_identity)) -> dict[str, Any]:
+def ask(body: AskIn, ident: dict = Depends(can_view("technician"))) -> dict[str, Any]:
+    check_plant(ident, body.machine_id)
     try:
         return technician.ask(body.machine_id, body.question, body.simple, body.language, user=f"{ident['user']} ({ident['role']})")
     except (DependencyError, ApiError) as e:
@@ -170,5 +183,5 @@ def queue() -> dict[str, Any]:
 
 
 @router.post("/queue/process")
-def process_queue() -> dict[str, Any]:
+def process_queue(ident: dict = Depends(require_roles("Maintenance Manager", "Product Owner", "IT/OT Admin"))) -> dict[str, Any]:
     return offline_queue.process(resume=runtime.submit)

@@ -1,29 +1,35 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ROLES, Role, PLANT_SCOPED } from "./roles";
 
-export const ROLES = ["Maintenance Manager", "Planner", "EHS", "Procurement Manager", "VP Manufacturing", "Technician", "Admin"] as const;
-export type Role = (typeof ROLES)[number];
+export { ROLES };
+export type { Role };
 
-type Identity = { role: Role; user: string };
-const KEY = "vantara.identity";
+/** Demo sign-in (login page buttons). Capstone role simulation, NOT production IAM - the server enforces every rule. */
+export type Identity = { role: Role; user: string; plant?: string | null; crew?: string | null };
+const KEY = "vantara.identity.v2";
 
-function readIdentity(): Identity {
+function readIdentity(): Identity | null {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const v = JSON.parse(raw);
+      if (v && (ROLES as readonly string[]).includes(v.role)) return v;
+    }
   } catch { /* storage unavailable */ }
-  return { role: "Admin", user: "demo.admin" };
+  return null;
 }
 
-let identity: Identity = readIdentity();
+let identity: Identity | null = readIdentity();
 const listeners = new Set<() => void>();
 
-export function getIdentity(): Identity { return identity; }
-export function setIdentity(next: Identity) {
+export function getIdentity(): Identity | null { return identity; }
+export function setIdentity(next: Identity | null) {
   identity = next;
-  try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  try { next ? localStorage.setItem(KEY, JSON.stringify(next)) : localStorage.removeItem(KEY); } catch { /* ignore */ }
   listeners.forEach((l) => l());
 }
-export function useIdentity(): Identity {
+export const signOut = () => setIdentity(null);
+export function useSession(): Identity | null {
   const [, force] = useState(0);
   useEffect(() => {
     const l = () => force((n) => n + 1);
@@ -32,6 +38,12 @@ export function useIdentity(): Identity {
   }, []);
   return identity;
 }
+/** Signed-in identity (pages only render after sign-in). */
+export function useIdentity(): Identity {
+  return useSession() ?? { role: "Technician", user: "signed-out" };
+}
+export const crewLabel = (id: Identity | null) => (id?.plant && id.role === "Technician" ? `${id.plant} crew ${id.crew ?? "A"}` : null);
+export const scopeLabel = (id: Identity) => (PLANT_SCOPED.includes(id.role) && id.plant ? (crewLabel(id) ?? `Plant ${id.plant.slice(1)}`) : null);
 
 export class ApiError extends Error {
   status: number;
@@ -55,7 +67,12 @@ function fmtDetail(d: unknown): string {
 export async function api<T = any>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
   const res = await fetch(path, {
     method: opts.method ?? "GET",
-    headers: { "Content-Type": "application/json", "X-Demo-Role": identity.role, "X-Demo-User": identity.user },
+    headers: {
+      "Content-Type": "application/json",
+      ...(identity ? { "X-Demo-Role": identity.role, "X-Demo-User": identity.user } : {}),
+      ...(identity?.plant ? { "X-Demo-Plant": identity.plant } : {}),
+      ...(identity?.crew ? { "X-Demo-Crew": identity.crew } : {}),
+    },
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
   });
   const text = await res.text();

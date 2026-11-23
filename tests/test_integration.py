@@ -28,7 +28,7 @@ def test_scenario_a_happy_path_servo_overheat(app_env):
     assert s["diagnosis"]["sop"]["doc_id"] == "SOP-VMC-002"
     assert {p["part_number"] for p in s["diagnosis"]["required_parts"]} == {"SP-KES-FAN-120", "SP-KES-FLT-CAB"}
     assert s["status"] == "WAITING_SAFETY_APPROVAL"
-    s = approve(s, "SAFETY_APPROVAL", "EHS")
+    s = approve(s, "SAFETY_APPROVAL", "EHS Approver")
     assert s["status"] == "WAITING_WORK_ORDER_APPROVAL" and s["work_order"]["status"] == "DRAFT"
     assert not any("560-650" in st for st in s["work_order"]["draft"]["steps"])
     s = approve(s, "WORK_ORDER_RELEASE", "Maintenance Manager")
@@ -43,7 +43,7 @@ def test_scenario_b_pr_above_2_lakh_needs_procurement_manager(app_env):
     set_clock(app_env, "2026-02-05T08:00:00+05:30")
     s = run("P2-IMM-02")
     assert s["diagnosis"]["failure_mode"] == "HYDRAULIC_PUMP_WEAR"
-    s = approve(s, "SAFETY_APPROVAL", "EHS")
+    s = approve(s, "SAFETY_APPROVAL", "EHS Approver")
     s = approve(s, "WORK_ORDER_RELEASE", "Maintenance Manager")
     assert s["status"] == "WAITING_PROCUREMENT_APPROVAL", s["waiting_reason"]
     item = next(i for i in s["procurement"]["items"] if i["part_number"] == "SP-MOL-HYD-PMP")
@@ -77,7 +77,7 @@ def test_scenario_d_plant2_offline_queues_then_replays(app_env):
     assert s["status"] == "WAITING_SAFETY_APPROVAL"
     # write deferred while offline -> queued, never reported as submitted
     set_chaos(app_env, {"plant2_cloud": "offline"})
-    s = approve(s, "SAFETY_APPROVAL", "EHS")
+    s = approve(s, "SAFETY_APPROVAL", "EHS Approver")
     assert s["status"] == "QUEUED_OFFLINE" and s["work_order"]["cmms_id"] is None
     set_chaos(app_env, {"plant2_cloud": "online"})
     offline_queue.process(resume=lambda wid, r: orchestrator.run(wid, r))
@@ -88,7 +88,7 @@ def test_scenario_d_plant2_offline_queues_then_replays(app_env):
 def test_supplier_down_holds_then_resumes(app_env):
     set_clock(app_env, "2026-02-05T08:00:00+05:30")
     s = run("P2-IMM-02")
-    s = approve(s, "SAFETY_APPROVAL", "EHS")
+    s = approve(s, "SAFETY_APPROVAL", "EHS Approver")
     set_chaos(app_env, {"error_rate": 1.0, "target_prefixes": ["/suppliers"]})
     s = approve(s, "WORK_ORDER_RELEASE", "Maintenance Manager")
     assert s["status"] == "HELD_DEPENDENCY" and "Supplier" in s["waiting_reason"]
@@ -103,7 +103,7 @@ def test_cmms_down_queues_write_not_success(app_env):
     s = run("P2-VMC-02")
     set_chaos(app_env, {"error_rate": 1.0, "target_prefixes": ["/cmms/work-orders"]})
     a = approvals.latest(s["workflow_id"], "SAFETY_APPROVAL")
-    approvals.decide(a["approval_id"], decision="APPROVED", role="EHS", user="t")
+    approvals.decide(a["approval_id"], decision="APPROVED", role="EHS Approver", user="t")
     # history read also hits /cmms -> workflow is held (nothing assumed) or the write is queued
     s = orchestrator.run(s["workflow_id"])
     assert s["status"] in ("HELD_DEPENDENCY", "QUEUED_OFFLINE")
@@ -114,7 +114,7 @@ def test_cmms_down_queues_write_not_success(app_env):
 def test_release_blocked_without_approval_and_idempotent(app_env):
     set_clock(app_env, "2026-10-16T06:00:00+05:30")
     s = run("P2-VMC-02")
-    s = approve(s, "SAFETY_APPROVAL", "EHS")
+    s = approve(s, "SAFETY_APPROVAL", "EHS Approver")
     wo = s["work_order"]["cmms_id"]
     r = action_layer.execute(s, "CMMS_RELEASE", {"wo_number": wo}, logical="probe")
     assert r.status == "BLOCKED" and "WORK_ORDER_RELEASE" in r.error
@@ -125,7 +125,7 @@ def test_release_blocked_without_approval_and_idempotent(app_env):
 def test_override_requires_vp(app_env):
     set_clock(app_env, "2026-10-16T06:00:00+05:30")
     s = run("P2-VMC-02")
-    s = approve(s, "SAFETY_APPROVAL", "EHS")
+    s = approve(s, "SAFETY_APPROVAL", "EHS Approver")
     r = action_layer.execute(s, "PLANNING_REQUEST", {"machine_id": "P2-VMC-02", "wo_number": s["work_order"]["cmms_id"], "start": "2026-10-16T14:00:00+05:30",
                                                      "duration_hours": 4, "reason": "test override", "risk_if_deferred": "HIGH", "override": True}, logical="ovr")
     assert r.status == "BLOCKED" and "P1_OVERRIDE" in r.error
@@ -134,7 +134,7 @@ def test_override_requires_vp(app_env):
 def _to_planner_gate(app_env):
     set_clock(app_env, "2026-10-16T05:00:00+05:30")
     s = run("P2-VMC-02", requested_start="2026-10-16T06:00:00+05:30")
-    s = approve(s, "SAFETY_APPROVAL", "EHS")
+    s = approve(s, "SAFETY_APPROVAL", "EHS Approver")
     s = approve(s, "WORK_ORDER_RELEASE", "Maintenance Manager")
     assert s["status"] == "WAITING_PLANNER", s["waiting_reason"]
     assert s["schedule"]["conflict"]["status"] == "REJECTED"
@@ -145,18 +145,18 @@ def _to_planner_gate(app_env):
 def test_scenario_e_p1_conflict_counter_proposal(app_env):
     s = _to_planner_gate(app_env)
     cp = s["schedule"]["conflict"]["counter_proposals"][0]["start"]
-    s = approve(s, "PLANNER_DECISION", "Planner", data={"choice": "counter_proposal", "index": 0})
+    s = approve(s, "PLANNER_DECISION", "Production Planner", data={"choice": "counter_proposal", "index": 0})
     assert s["schedule"]["selected_window"]["start"] == cp
     assert s["status"] == "READY_FOR_MAINTENANCE"
 
 
 def test_scenario_e_p1_override_needs_vp(app_env):
     s = _to_planner_gate(app_env)
-    s = approve(s, "PLANNER_DECISION", "Planner", data={"choice": "request_override"})
+    s = approve(s, "PLANNER_DECISION", "Production Planner", data={"choice": "request_override"})
     assert s["status"] == "WAITING_VP_APPROVAL"
     a = approvals.latest(s["workflow_id"], "P1_OVERRIDE")
     with pytest.raises(approvals.ApprovalError):
-        approvals.decide(a["approval_id"], decision="APPROVED", role="Planner", user="p")
+        approvals.decide(a["approval_id"], decision="APPROVED", role="Production Planner", user="p")
     s = approve(s, "P1_OVERRIDE", "VP Manufacturing")
     assert s["schedule"]["selected_window"]["start"] == "2026-10-16T06:00:00+05:30"
     assert s["status"] == "READY_FOR_MAINTENANCE"
@@ -171,7 +171,7 @@ def test_api_role_enforcement_and_changeable_input(app_env):
     wid = r.json()["workflow_id"]
     s = orchestrator.load(wid)
     a = approvals.latest(wid, "SAFETY_APPROVAL")
-    r = c.post(f"/api/approvals/{a['approval_id']}/decision", json={"decision": "APPROVED"}, headers={"X-Demo-Role": "Planner", "X-Demo-User": "p"})
+    r = c.post(f"/api/approvals/{a['approval_id']}/decision", json={"decision": "APPROVED"}, headers={"X-Demo-Role": "Production Planner", "X-Demo-User": "p"})
     assert r.status_code == 403
     r = c.post("/api/demo/clock", json={"sim_clock": "2026-01-01T00:00:00+05:30"}, headers={"X-Demo-Role": "Technician"})
     assert r.status_code == 403

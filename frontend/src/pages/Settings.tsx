@@ -1,6 +1,7 @@
 import { FileText, Lock, Network, RefreshCw, Shield, SlidersHorizontal } from "../components/icons";
 import { useEffect, useState } from "react";
 import { api, inr, useApi, useIdentity } from "../api";
+import { PLANT_SCOPED, ROLES, ROLE_INFO } from "../roles";
 import { Swap } from "../components/motion";
 import { useToast } from "../components/overlays";
 import { Badge, CardHead, Err, PageHead, PageSkeleton, Stub } from "../components/ui";
@@ -14,10 +15,13 @@ export default function Settings() {
   const [saving, setSaving] = useState(false);
   useEffect(() => { if (s) setVals(s.settings); }, [s]);
   const dirty = s && JSON.stringify(vals) !== JSON.stringify(s.settings);
+  const canEdit = id.role === "Product Owner";
+  const editable = Object.entries(vals).filter(([k]) => k !== "sop_withdrawn");
 
   async function save() {
     setSaving(true);
-    try { await api("/api/settings", { method: "PUT", body: vals }); toast({ tone: "ok", title: "Settings saved", detail: "The change is recorded in the audit trail." }); reload(); }
+    const changed = Object.fromEntries(Object.entries(vals).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(s.settings[k])));
+    try { await api("/api/settings", { method: "PUT", body: changed }); toast({ tone: "ok", title: "Settings saved", detail: "The change is recorded in the audit trail." }); reload(); }
     catch (e) { toast({ tone: "bad", title: "Could not save settings", detail: (e as Error).message }); }
     finally { setSaving(false); }
   }
@@ -41,18 +45,18 @@ export default function Settings() {
                 </table>
               </div>
               <div className="panel">
-                <CardHead title="Runtime assumptions" icon={SlidersHorizontal} trailing={<span className="small muted">Admin only · every change audited</span>} />
-                {Object.entries(vals).map(([k, v]: any) => (
+                <CardHead title="Runtime assumptions" icon={SlidersHorizontal} trailing={<span className="small muted">Product Owner · every change audited</span>} />
+                {editable.map(([k, v]: any) => (
                   <div key={k} className="row" style={{ justifyContent: "space-between", padding: "7px 0", borderBottom: "0.5px solid var(--separator)", flexWrap: "nowrap" }}>
                     <label style={{ minWidth: 0 }} htmlFor={`set-${k}`}><div style={{ fontWeight: 500 }}>{k.replace(/_/g, " ")}</div><div className="small muted">{s.descriptions[k]}</div></label>
-                    {typeof v === "boolean" ? <input id={`set-${k}`} type="checkbox" checked={v} disabled={id.role !== "Admin"} onChange={(e) => setVals({ ...vals, [k]: e.target.checked })} />
-                      : Array.isArray(v) ? <input id={`set-${k}`} style={{ width: 150 }} disabled={id.role !== "Admin"} value={v.join(",")} onChange={(e) => setVals({ ...vals, [k]: e.target.value.split(",").map((x) => x.trim()).filter(Boolean) })} />
-                      : <input id={`set-${k}`} type="number" step="any" style={{ width: 100, textAlign: "right" }} disabled={id.role !== "Admin"} value={v} onChange={(e) => setVals({ ...vals, [k]: Number(e.target.value) })} />}
+                    {typeof v === "boolean" ? <input id={`set-${k}`} type="checkbox" checked={v} disabled={!canEdit} onChange={(e) => setVals({ ...vals, [k]: e.target.checked })} />
+                      : Array.isArray(v) ? <input id={`set-${k}`} style={{ width: 150 }} disabled={!canEdit} value={v.join(",")} onChange={(e) => setVals({ ...vals, [k]: e.target.value.split(",").map((x) => x.trim()).filter(Boolean) })} />
+                      : <input id={`set-${k}`} type="number" step="any" style={{ width: 100, textAlign: "right" }} disabled={!canEdit} value={v} onChange={(e) => setVals({ ...vals, [k]: Number(e.target.value) })} />}
                   </div>
                 ))}
                 <div className="row" style={{ marginTop: 12 }}>
-                  <button className="primary" disabled={id.role !== "Admin" || !dirty || saving} onClick={save}>{saving ? <RefreshCw size={14} className="spin" /> : null} Save changes</button>
-                  {id.role !== "Admin" && <span className="small muted row"><Lock size={13} /> Admin role required</span>}
+                  <button className="primary" disabled={!canEdit || !dirty || saving} onClick={save}>{saving ? <RefreshCw size={14} className="spin" /> : null} Save changes</button>
+                  {!canEdit && <span className="small muted row"><Lock size={13} /> Thresholds are tuned by the Product Owner</span>}
                 </div>
                 <div className="sep" />
                 <h3>Policy constants — enforced in code, not editable</h3>
@@ -64,6 +68,14 @@ export default function Settings() {
               <table>
                 <thead><tr><th>Control</th><th>Trigger</th><th>Decision</th><th>Approver</th><th>On failure</th><th>Severity</th><th>Test</th></tr></thead>
                 <tbody>{s.control_matrix.map((c: any) => <tr key={c.control}><td><b style={{ fontWeight: 600 }}>{c.control}</b></td><td className="small">{c.trigger}</td><td className="small">{c.decision}</td><td className="small">{c.approver}</td><td className="small muted">{c.failure_behavior}</td><td><Badge s={c.severity} t={c.severity === "CRITICAL" ? "bad" : c.severity === "HIGH" ? "warn" : "muted"} /></td><td className="small id muted">{c.test}</td></tr>)}</tbody>
+              </table>
+            </div>
+            <div className="panel tight" style={{ marginTop: 16 }}>
+              <CardHead title="Roles and access" icon={Lock} trailing={<span className="small muted">Demo sign-in · production users come from the plant identity provider</span>} />
+              <table>
+                <thead><tr><th>Role</th><th>Scope</th><th>Pages</th><th>Can't</th></tr></thead>
+                <tbody>{ROLES.map((r) => <tr key={r}><td><b style={{ fontWeight: 600 }}>{r}</b></td><td className="small">{PLANT_SCOPED.includes(r) ? "Own plant" : "All plants"}</td>
+                  <td className="small">{(s.views?.[r] ?? []).join(", ")}</td><td className="small muted">{ROLE_INFO[r].cant}</td></tr>)}</tbody>
               </table>
             </div>
             <div className="panel tight" style={{ marginTop: 16 }}>

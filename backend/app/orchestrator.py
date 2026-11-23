@@ -582,6 +582,9 @@ def n_finalize(s: dict[str, Any]) -> Step:
             issues.append(f"{i['part_number']} PR delivery {i['expected_delivery']} is after window start {start.date()} - reschedule may be needed")
     s["readiness"] = {"window": win, "parts_ready_for_window": not issues, "issues": issues, "evaluated_at_sim": now.isoformat()}
     _ev(s, "Orchestrator", "maintenance_readiness", decision="READY" if not issues else "READY_WITH_ISSUES", output_summary=s["readiness"])
+    if not s.get("job"):
+        from . import jobs
+        s["job"] = jobs.default_job(s)  # assigned to the plant's crew A; Maintenance Manager may reassign
     return Step("end", "READY_FOR_MAINTENANCE", "Planned, parts-routed, approved maintenance action" + (" (parts timing issues flagged)" if issues else ""))
 
 

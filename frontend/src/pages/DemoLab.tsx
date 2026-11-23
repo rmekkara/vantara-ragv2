@@ -22,7 +22,8 @@ export default function DemoLab() {
     if (st?.chaos) setChaos({ ...st.chaos, target_prefixes: (st.chaos.target_prefixes || []).join(","), stale_feed_machines: (st.chaos.stale_feed_machines || []).join(",") });
     if (st?.sim_clock && !clock) setClock(st.sim_clock.slice(0, 16));
   }, [st]);
-  const isAdmin = id.role === "Admin";
+  const isAdmin = id.role === "Product Owner" || id.role === "IT/OT Admin";
+  const isOwner = id.role === "Product Owner";
 
   async function call(key: string, path: string, body: unknown, title: string, detail?: string) {
     setBusy(key);
@@ -49,15 +50,16 @@ export default function DemoLab() {
 
   return (
     <>
-      <PageHead title="Failure Lab" sub="Admin-only demo controls. Active conditions always show in the red banner, so a failure is never mistaken for normal behaviour." />
-      <Notice tone="warn" icon={Lock} show={!isAdmin}>Switch the demo role to <b>Admin</b> (top-right menu) to use these controls — the server rejects other roles.</Notice>
+      <PageHead title="Failure Lab" sub="Failure drills for the Product Owner and IT/OT Admin. Active conditions always show in the red banner, so a failure is never mistaken for normal behaviour." />
+      <Notice tone="warn" icon={Lock} show={!isAdmin}>Only the Product Owner or IT/OT Admin can run drills — the server rejects other roles.</Notice>
+      <Notice tone="info" icon={Lock} show={isAdmin && !isOwner}>The curveball rules are business rules: only the Product Owner can switch them.</Notice>
       <Swap k={st ? "d" : "l"}>
         {!st ? <PageSkeleton rows={6} /> : (
           <div>
             <div className="panel" style={{ marginBottom: 16 }}>
               <CardHead title="Curveball rules" icon={ShieldAlert} color={st.curveball === "OFF" ? "var(--red)" : "var(--green)"}
                 trailing={<Segmented label="Curveball rules" value={st.curveball ?? "ON"}
-                  onChange={(v: string) => isAdmin && call("cb", "/api/demo/curveball", { enabled: v === "ON" }, `Curveball rules ${v}`, v === "OFF" ? "Pre-curveball baseline — for comparison only" : "All curveball rules enforced")}
+                  onChange={(v: string) => isOwner && call("cb", "/api/demo/curveball", { enabled: v === "ON" }, `Curveball rules ${v}`, v === "OFF" ? "Pre-curveball baseline — for comparison only" : "All curveball rules enforced")}
                   options={[["ON", "On · enforced"], ["OFF", "Off · baseline"]]} />} />
               <div className="grid g3" style={{ gap: 8 }}>
                 {(st.curveball_rules ?? []).map((r: string) => (

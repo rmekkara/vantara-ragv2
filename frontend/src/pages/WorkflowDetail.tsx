@@ -5,7 +5,9 @@ import {
 } from "../components/icons";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api, fmtTs, inr, inrShort, useApi } from "../api";
+import { api, fmtTs, inr, inrShort, useApi, useIdentity } from "../api";
+import { canView } from "../roles";
+import { JobCard } from "../components/JobCard";
 import ApprovalCard from "../components/ApprovalCard";
 import { TabBar, TabPanel, useTabs } from "../components/controls";
 import { Collapse, Swap } from "../components/motion";
@@ -326,6 +328,7 @@ export default function WorkflowDetail() {
   const tabs = useTabs(TABS);
   const toast = useToast();
   const confirm = useConfirm();
+  const { role } = useIdentity();
 
   if (!s) return <><Notice tone="bad" show={!!error}>{error}</Notice>{!error && <PageSkeleton rows={8} />}</>;
   const nodes = buildNodes(s, ev ?? []);
@@ -352,12 +355,19 @@ export default function WorkflowDetail() {
         sub={<><Link to={`/machines/${s.machine.machine_id}`}>{s.machine.machine_id}</Link> · {s.machine.model} · {s.trigger.source === "operator" ? `operator report “${s.trigger.symptom}”` : "historian warning"}</>}
         actions={<>
           <AnimatePresence>{["HELD_DEPENDENCY", "QUEUED_OFFLINE"].includes(s.status) && <motion.span key="r" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}><button className="primary" onClick={resume}><RotateCcw size={14} /> Retry now</button></motion.span>}</AnimatePresence>
-          {!terminal && <button className="danger" onClick={cancel}><XCircle size={14} /> Cancel</button>}
-          <Link to={`/audit?workflow_id=${id}`}><button><ScrollText size={14} /> Audit trail</button></Link>
+          {!terminal && role === "Maintenance Manager" && <button className="danger" onClick={cancel}><XCircle size={14} /> Cancel</button>}
+          {canView(role, "audit") && <Link to={`/audit?workflow_id=${id}`}><button><ScrollText size={14} /> Audit trail</button></Link>}
         </>} />
       <Notice tone={tone} show={!!s.waiting_reason}><b><Swap k={s.status} inline>{s.status.replace(/_/g, " ").toLowerCase().replace(/^./, (c: string) => c.toUpperCase())}</Swap></b> — <Swap k={s.waiting_reason ?? ""} inline>{s.waiting_reason}</Swap></Notice>
       <Notice tone="stub" icon={FlaskConical} show={s.stubs_in_use?.length > 0}>Running with teammate <b>stubs</b>: {s.stubs_in_use?.join(", ")}. Outputs are computed live from real data, but this is not R2's model or R3's RAG.</Notice>
       <Notice tone="warn" show={!!s.edge_mode}>Plant 2 edge mode: sensor data from the edge gateway; cloud-dependent steps are deferred to the offline queue and replayed on reconnect.</Notice>
+      {s.job && (
+        <div className="panel" style={{ marginBottom: 16 }}>
+          <CardHead title="Maintenance job" icon={ListChecks} />
+          <JobCard w={{ workflow_id: s.workflow_id, cmms_id: s.work_order.cmms_id, machine_id: s.machine.machine_id, plant: s.machine.plant, draft: s.work_order.draft,
+            scheduled: s.schedule?.selected_window?.start, job: s.job }} onChange={reload} />
+        </div>
+      )}
       <AnimatePresence initial={false}>
         {pending.map((a: any) => (
           <motion.div key={a.approval_id} layout {...cardPresence} style={{ marginBottom: 16, overflow: "hidden" }}>

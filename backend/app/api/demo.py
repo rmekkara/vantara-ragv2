@@ -10,7 +10,7 @@ from .. import curveball, db, documents, faults, fleet, metrics, runtime, trace
 from ..adapters.enterprise import admin
 from ..adapters.enterprise.base import ApiError, DependencyError
 from ..config import SETTING_DESCRIPTIONS
-from ..rules.policy import CONTROL_MATRIX, GATES, ROLES
+from ..rules.policy import CONTROL_MATRIX, DEMO_ROLES, GATES, ROLES, SETTINGS_ROLES, VIEWS
 from ..rules.sop import SOP_VALIDITY_MONTHS
 from ..rules.thresholds import PR_APPROVAL_LIMIT_INR
 from .deps import demo_identity, dependency_http
@@ -37,8 +37,13 @@ SCENARIOS = {
 
 
 def _admin(ident: dict) -> None:
-    if ident["role"] != "Admin":
-        raise HTTPException(403, "Demo / Failure Lab controls require the Admin demo role")
+    if ident["role"] not in DEMO_ROLES:
+        raise HTTPException(403, "Failure Lab controls need the Product Owner or IT/OT Admin role")
+
+
+def _owner(ident: dict) -> None:
+    if ident["role"] not in SETTINGS_ROLES:
+        raise HTTPException(403, "Only the Product Owner may change thresholds or the curveball rules")
 
 
 class CurveballIn(BaseModel):
@@ -61,7 +66,7 @@ class ChaosIn(BaseModel):
 
 
 @router.get("/demo/state")
-def demo_state() -> dict[str, Any]:
+def demo_state(ident: dict = Depends(demo_identity)) -> dict[str, Any]:
     try:
         chaos = admin.get_chaos()
         clock = admin.get_clock()
@@ -118,8 +123,8 @@ def set_chaos(body: ChaosIn, ident: dict = Depends(demo_identity)) -> dict[str, 
 
 @router.post("/demo/curveball")
 def set_curveball(body: CurveballIn, ident: dict = Depends(demo_identity)) -> dict[str, Any]:
-    """Admin-only comparison switch for the case-brief curveball rules. Audited."""
-    _admin(ident)
+    """Product Owner comparison switch for the case-brief curveball rules. Audited."""
+    _owner(ident)
     db.update_settings({"curveball_enabled": body.enabled})
     trace.record(component="DemoLab", event="curveball_toggled", actor=ident["user"], decision="ON" if body.enabled else "OFF",
                  status="OK" if body.enabled else "DEGRADED", input_summary={"curveball_enabled": body.enabled, "rules": curveball.RULES})
@@ -168,16 +173,18 @@ def scenario(key: str, ident: dict = Depends(demo_identity)) -> dict[str, Any]:
 
 # ---------------------------------------------------------------- settings
 @router.get("/settings")
-def get_settings() -> dict[str, Any]:
+def get_settings(ident: dict = Depends(demo_identity)) -> dict[str, Any]:
     return {"settings": db.get_settings(), "descriptions": SETTING_DESCRIPTIONS,
             "policy_constants": {"pr_approval_limit_inr": PR_APPROVAL_LIMIT_INR, "sop_validity_months": SOP_VALIDITY_MONTHS},
-            "gates": GATES, "roles": ROLES, "control_matrix": CONTROL_MATRIX,
+            "gates": GATES, "roles": ROLES, "views": {k: sorted(v) for k, v in VIEWS.items()}, "control_matrix": CONTROL_MATRIX,
             "documents": [d.public() for d in documents.load()]}
 
 
 @router.put("/settings")
 def put_settings(values: dict[str, Any], ident: dict = Depends(demo_identity)) -> dict[str, Any]:
-    _admin(ident)
+    _owner(ident)
+    if "sop_withdrawn" in values:
+        raise HTTPException(403, "Which SOPs count as approved is managed by EHS (Safety desk), not in settings")
     try:
         s = db.update_settings(values)
     except (KeyError, ValueError, TypeError) as e:

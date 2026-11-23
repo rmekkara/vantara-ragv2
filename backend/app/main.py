@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import db, documents, fleet, runtime, trace
-from .api import approvals, demo, machines, observability, operations, workflows
+from .api import approvals, demo, jobs, machines, observability, operations, workflows
 from .config import ENV
 
 
@@ -27,7 +27,7 @@ app = FastAPI(title="Vantara Predictive Maintenance Operations API", version="1.
               description="Backend/BFF for the G4 capstone. Advisory only: no machine/PLC/SCADA control exists in this API.")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"], allow_methods=["*"], allow_headers=["*"])
 
-for r in (machines.router, workflows.router, approvals.router, operations.router, observability.router, demo.router):
+for r in (machines.router, workflows.router, approvals.router, operations.router, observability.router, demo.router, jobs.router):
     app.include_router(r)
 
 

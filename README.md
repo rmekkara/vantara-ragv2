@@ -151,7 +151,7 @@ Other success gates, as implemented and tested: current-SOP citation in work ord
 - Conditional parts ("replace the cartridge instead if the shaft is damaged") are only included when repair history supports them.
 - Plant 2 offline: the app treats writes for Plant 2 machines and cloud diagnosis as deferred; queued items are revalidated (approval still valid, SOP still eligible, deduplicated) before replay.
 - Planned repair duration estimate = 60 % of median historical breakdown repair time (assumption, shown on the WO).
-- Demo role switcher is capstone simulation, **not production IAM**; the backend enforces roles on every decision and Admin-only demo controls.
+- Sign-in is a demo: the login page has one button per role (no ID or password). It is capstone role simulation, **not production IAM**; the backend enforces every view and action rule. See [docs/roles_and_permissions.md](docs/roles_and_permissions.md). Failure Lab: Product Owner / IT/OT Admin; thresholds and curveball switch: Product Owner only.
 - Technician names are dropped / masked before any model call; no LLM is configured, so explanations are deterministic templates and Hindi mode reports that it needs the LLM adapter.
 - Approver names are recorded in the CMMS `approved_by` field and audit trail.
 

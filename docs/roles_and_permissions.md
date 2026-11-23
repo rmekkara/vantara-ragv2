@@ -1,0 +1,70 @@
+# Login roles and permissions
+
+Source: the team's role table (supplied 2026-11-23). This is the single reference for who signs in as what,
+what each role can see, what it can do and what it cannot do. The backend enforces every row
+(`backend/app/rules/policy.py`, `backend/app/api/deps.py`); the frontend uses the same list
+(`frontend/src/roles.ts`) only to hide pages and buttons.
+
+**Sign-in is a demo:** the login page has one button per role and no ID or password. It sets
+`X-Demo-Role`, `X-Demo-User`, `X-Demo-Plant` and `X-Demo-Crew` headers. This is capstone role
+simulation, not production identity and access management.
+
+## The table
+
+| Login role | Who | Can see | Can do | Can't do |
+|---|---|---|---|---|
+| Technician | Technicians | Their assigned work orders; approved SOPs for their plant | Ask the assistant, update job progress, close steps | Release work orders, raise purchases, see costs |
+| Shift Supervisor | Shift supervisors | Planned jobs and windows for their shift and plant | Confirm machine handover and return | Approve windows or work orders |
+| Maintenance Manager | Plant maintenance managers | Alerts, diagnoses, all work orders for their plant | Release work orders, reassign, handle low-confidence cases | Approve purchases over ₹2 lakh |
+| Production Planner | Planners | Proposed windows; production plan | Confirm, hold or reject windows | Override critical-order clashes |
+| Procurement Manager | Procurement | Parts forecasts, stock, purchase requests | Approve purchase requests over ₹2 lakh | Change work orders |
+| EHS Approver | EHS Head (and plant EHS) | Safety-flagged jobs, refusals, audit trail | Approve safety work; manage which SOPs count as approved | Release non-safety work orders |
+| Executive (approver + viewer) | VP Manufacturing; Plant Heads view-only | Results dashboard, all plants | VP only: approve critical-order overrides | Day-to-day actions |
+| Product Owner / Admin | The ops owner, still to be named | Model health, drift, agent cost, logs | Tune alert thresholds, manage users, trigger retraining | Approve business actions (keeps duties separate) |
+| IT/OT Admin | OT/IT team | Infrastructure, connections, system health | Manage integrations, secrets, network | See or approve business decisions |
+
+The Executive row is two login buttons: **VP Manufacturing** and **Plant Head**.
+
+## How the app implements it
+
+| Role | Scope | Pages | Home desk | Enforced actions |
+|---|---|---|---|---|
+| Technician | Own plant + crew (A/B) | Home, Work Orders, Technician Assistant | My jobs: job cards for the crew | Tick steps and close jobs only for their crew, only after handover. Machine lists hide downtime cost. Procurement, planning, spares and workflows return 403. |
+| Shift Supervisor | Own plant | Home, Machines, Planning, Work Orders | Shift handover: job cards + shift loading | Hand machine over (CMMS → IN_PROGRESS) and return it to production (workflow → COMPLETED). Cannot decide any approval. |
+| Maintenance Manager | Own plant | Home, Machines, Workflows, Approvals, Planning, Work Orders, Spares, Technician Assistant | Floor map, planned jobs, decision queue | Start/cancel workflows, low-confidence review, human diagnosis, work-order release, reassign crews. PR approval returns 403. |
+| Production Planner | All plants | Home, Machines, Workflows, Approvals, Planning | Shift loading, booked windows, queue | Planner decision (accept, counter-proposal, request override). The P1 override itself goes to the VP. |
+| Procurement Manager | All plants | Home, Approvals, Spares, Procurement | Requisitions, queue | PR approval above ₹2 lakh. Cannot start, cancel or release work orders. |
+| EHS Approver | All plants | Home, Workflows, Approvals, Technician Assistant, Audit Trail | Safety desk: SOP list with withdraw / reinstate, recent refusals, queue | Safety approval, EHS and no-valid-SOP escalations, withdraw or reinstate an approved SOP version (audited; a withdrawn SOP fails the new `ehs_not_withdrawn` eligibility check). |
+| VP Manufacturing | All plants | Home, Machines, Workflows, Approvals, Observability | Results: KPIs and all plants, queue | P1-critical override only. |
+| Plant Head | All plants | Home, Machines, Workflows, Observability | Results (view only) | No decisions. Approvals list returns 403. |
+| Product Owner | All plants | Home, Machines, Observability, Audit Trail, Failure Lab, Settings | Model health: back-test, fleet risk, agent latency and cost | Tune thresholds (Settings), curveball switch, re-score the fleet, failure drills. Cannot decide any approval. Cannot change SOP approval through Settings. |
+| IT/OT Admin | All plants | Home, Observability, Failure Lab, Settings | System health: connections, edge queue | Failure drills (chaos, Plant 2 offline), resume held workflows, process the offline queue. Approvals, work orders, dashboard and workflows return 403. Cannot switch curveball rules or change thresholds. |
+
+### Job lifecycle (new)
+
+After a workflow reaches READY_FOR_MAINTENANCE it carries a job, assigned to the plant's crew A by default:
+
+`PLANNED` → Shift Supervisor hands machine over → `HANDED_OVER` → Technician ticks steps → `IN_PROGRESS`
+→ Technician closes (all steps ticked) → `CLOSED` → Shift Supervisor returns machine → `RETURNED` (workflow `COMPLETED`).
+
+CMMS status changes (IN_PROGRESS, COMPLETED) go through the Action Layer as a new `CMMS_STATUS` action, with
+idempotency keys, confirmation and offline queueing like every other write. A planned job keeps the machine
+busy: no second workflow can start on it until it is back in production.
+
+## What is honest to say about it
+
+- **Retraining:** the ML scorer is still R2's stub. "Trigger retraining" is a *Re-score fleet* button that re-runs
+  the current model; real retraining belongs to R2's pipeline. Drift is not measured yet and the app says so.
+- **Manage users:** there is no user store in a demo sign-in. Settings shows a read-only *Roles and access*
+  table; in production, users and roles come from the plant identity provider.
+- **Secrets:** the API key lives only in the server's `.env` and never reaches the browser; IT/OT manages it on the server.
+
+## Differences from R5's trust and guardrails pack (to settle with Nisha)
+
+1. **P1-critical override.** This table gives it to the **VP Manufacturing alone**. Nisha's R5 matrix has a
+   dual approval (Shift Supervisor + Maintenance Manager). The app follows this table.
+2. **Shift Supervisor.** R5 lists the supervisor as an approver; this table says supervisors confirm handover
+   and return but **cannot approve** windows or work orders. The app follows this table.
+3. **Product Owner vs. Admin.** The earlier build had one "Admin" demo role that could do both business-rule
+   changes and drills. It is now split: Product Owner (thresholds, curveball, model) and IT/OT Admin
+   (integrations, drills), and neither can approve business actions.

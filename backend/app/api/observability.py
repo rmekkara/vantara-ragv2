@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 
 from .. import db, documents, faults, fleet, metrics, runtime
 from ..rules import sop as sop_rule
@@ -17,6 +17,7 @@ from ..adapters import r3_rag
 from ..adapters.ml import get_ml_adapter
 from ..adapters.rag import get_diagnosis_adapter
 from ..config import ENV
+from .deps import can_view
 from .operations import DONE_OK, DONE_SAFE, _states
 
 router = APIRouter(prefix="/api", tags=["observability"])
@@ -27,7 +28,7 @@ def _pct(vals: list[float], p: float) -> float | None:
 
 
 @router.get("/observability/summary")
-def summary() -> dict[str, Any]:
+def summary(ident: dict = Depends(can_view("observability"))) -> dict[str, Any]:
     states = _states()
     finished = [s for s in states if s["status"] in DONE_OK | DONE_SAFE]
     by_status: dict[str, int] = {}
@@ -130,7 +131,7 @@ def rag_status() -> dict[str, Any]:
 
 
 @router.get("/audit")
-def audit(q: str | None = None, workflow_id: str | None = None, machine_id: str | None = None, component: str | None = None,
+def audit(ident: dict = Depends(can_view("audit")), q: str | None = None, workflow_id: str | None = None, machine_id: str | None = None, component: str | None = None,
           status: str | None = None, limit: int = Query(300, le=2000)) -> list[dict[str, Any]]:
     sql, params = "SELECT * FROM workflow_events WHERE 1=1", []
     for col, val in (("workflow_id", workflow_id), ("machine_id", machine_id), ("component", component), ("status", status)):
@@ -149,7 +150,7 @@ def audit(q: str | None = None, workflow_id: str | None = None, machine_id: str 
 
 
 @router.get("/audit/enterprise")
-def enterprise_audit(limit: int = 200) -> list[dict[str, Any]]:
+def enterprise_audit(limit: int = 200, ident: dict = Depends(can_view("audit"))) -> list[dict[str, Any]]:
     try:
         return admin.audit(limit)
     except (DependencyError, ApiError):

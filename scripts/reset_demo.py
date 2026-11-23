@@ -11,7 +11,7 @@ import sys
 import httpx
 
 BACKEND = "http://localhost:8100"
-H = {"X-Demo-Role": "Admin", "X-Demo-User": "reset-script"}
+H = {"X-Demo-Role": "Product Owner", "X-Demo-User": "reset-script"}
 
 
 def main() -> None:

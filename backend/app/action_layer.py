@@ -67,6 +67,12 @@ class ScheduleWO(BaseModel):
     scheduled_start: str
 
 
+class StatusWO(BaseModel):
+    wo_number: str
+    status: Literal["IN_PROGRESS", "COMPLETED"]
+    notes: str = ""
+
+
 class MaintRequest(BaseModel):
     machine_id: str
     wo_number: str
@@ -110,7 +116,7 @@ class PRDecision(BaseModel):
 
 
 SCHEMAS: dict[str, type[BaseModel]] = {
-    "CMMS_CREATE_DRAFT": CreateDraftWO, "CMMS_RELEASE": ReleaseWO, "CMMS_SCHEDULE": ScheduleWO,
+    "CMMS_CREATE_DRAFT": CreateDraftWO, "CMMS_RELEASE": ReleaseWO, "CMMS_SCHEDULE": ScheduleWO, "CMMS_STATUS": StatusWO,
     "PLANNING_REQUEST": MaintRequest, "INVENTORY_RESERVE": Reserve, "INVENTORY_TRANSFER": Transfer,
     "PROCUREMENT_CREATE_PR": CreatePR, "PROCUREMENT_DECISION": PRDecision,
 }
@@ -224,6 +230,8 @@ def _dispatch(action_type: str, p: BaseModel, key: str, wf: dict[str, Any], appr
         return cmms._patch(p.wo_number, {"status": "RELEASED", "approved_by": f"{approval['decided_by']} ({approval['decided_role']}) [{approval['approval_id']}]"})
     if action_type == "CMMS_SCHEDULE":
         return cmms._patch(p.wo_number, {"status": "SCHEDULED", "scheduled_start": p.scheduled_start, "notes": f"Scheduled by workflow {wf['workflow_id']}"})
+    if action_type == "CMMS_STATUS":
+        return cmms._patch(p.wo_number, {"status": p.status, "notes": p.notes})
     if action_type == "PLANNING_REQUEST":
         body = p.model_dump(exclude={"override"})
         body["reason"] = f"{body['reason']} [idem:{key}]"
@@ -273,6 +281,8 @@ def _post_check(action_type: str, p: BaseModel, resp: Any) -> Optional[str]:
             return f"PR above INR 2 lakh returned status {resp.get('status')} instead of PENDING_APPROVAL"
     if action_type == "CMMS_RELEASE" and resp.get("status") != "RELEASED":
         return f"CMMS did not confirm RELEASED (status={resp.get('status')})"
+    if action_type == "CMMS_STATUS" and resp.get("status") != p.status:
+        return f"CMMS did not confirm {p.status} (status={resp.get('status')})"
     if action_type == "CMMS_CREATE_DRAFT" and resp.get("status") != "DRAFT":
         return f"CMMS did not confirm DRAFT (status={resp.get('status')})"
     return None

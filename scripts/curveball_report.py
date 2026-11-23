@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TERMINAL = {"READY_FOR_MAINTENANCE", "FAILED_SAFE", "SAFETY_BLOCKED", "ESCALATED", "REJECTED", "MONITORING_ONLY", "CANCELLED", "QUEUED_OFFLINE", "HELD_DEPENDENCY"}
 
 
-def call(method: str, path: str, role: str = "Admin", body: dict | None = None) -> dict:
+def call(method: str, path: str, role: str = "Product Owner", body: dict | None = None) -> dict:
     r = httpx.request(method, BASE + path, headers={"X-Demo-Role": role, "X-Demo-User": "curveball-report"}, json=body, timeout=180)
     r.raise_for_status()
     return r.json()

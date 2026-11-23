@@ -4,19 +4,20 @@ import json
 from typing import Any
 
 import pandas as pd
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from .. import db, fleet, sensors
 from ..adapters.enterprise import admin, cmms, historian
 from ..adapters.enterprise.base import ApiError, DependencyError
-from .deps import dependency_http
+from ..rules.policy import NO_COST_VIEW
+from .deps import check_plant, deny_roles, dependency_http, require_roles
 
 router = APIRouter(prefix="/api", tags=["machines"])
 
 
 def _active_wf() -> dict[str, dict[str, Any]]:
     rows = db.query("SELECT workflow_id, machine_id, status, stage FROM workflows WHERE status NOT IN "
-                    "('COMPLETED','FAILED_SAFE','CANCELLED','SAFETY_BLOCKED','ESCALATED','MONITORING_ONLY','REJECTED','READY_FOR_MAINTENANCE') ORDER BY created_at DESC")
+                    "('COMPLETED','FAILED_SAFE','CANCELLED','SAFETY_BLOCKED','ESCALATED','MONITORING_ONLY','REJECTED') ORDER BY created_at DESC")
     out: dict[str, dict[str, Any]] = {}
     for r in rows:
         out.setdefault(r["machine_id"], r)
@@ -24,7 +25,7 @@ def _active_wf() -> dict[str, dict[str, Any]]:
 
 
 @router.get("/machines")
-def machines() -> dict[str, Any]:
+def machines(ident: dict = Depends(deny_roles("IT/OT Admin"))) -> dict[str, Any]:
     try:
         ms = historian.list_machines()
     except (DependencyError, ApiError) as e:
@@ -41,6 +42,10 @@ def machines() -> dict[str, Any]:
     for m in ms:
         r = res.get(m["machine_id"], {})
         ml = r.get("ml") or {}
+        if ident["plant"] and m["plant"] != ident["plant"]:
+            continue  # plant-scoped roles see their own plant
+        if ident["role"] in NO_COST_VIEW:
+            m = {k: v for k, v in m.items() if k != "downtime_cost_inr_per_hour"}
         out.append({**m, "pilot": m["machine_class"] in fleet.PILOT_CLASSES, "health_score": ml.get("health_score"),
                     "anomaly_score": ml.get("anomaly_score"), "risk": ml.get("risk"), "predicted_failure_window": ml.get("predicted_failure_window"),
                     "main_signals": ml.get("main_signals", []), "model_version": ml.get("model_version"), "ml_is_stub": ml.get("is_stub"),
@@ -50,13 +55,15 @@ def machines() -> dict[str, Any]:
 
 
 @router.post("/fleet/scan")
-def fleet_scan(pilot_only: bool = False) -> dict[str, Any]:
+def fleet_scan(pilot_only: bool = False, ident: dict = Depends(require_roles("Product Owner", "Maintenance Manager"))) -> dict[str, Any]:
+    """Re-score the fleet now (Product Owner: re-run the model after retraining)."""
     fleet.scan_async()
     return fleet.status()
 
 
 @router.get("/machines/{machine_id}")
-def machine(machine_id: str) -> dict[str, Any]:
+def machine(machine_id: str, ident: dict = Depends(deny_roles("IT/OT Admin"))) -> dict[str, Any]:
+    check_plant(ident, machine_id)
     try:
         m = historian.get_machine(machine_id)
         if m is None:
@@ -74,6 +81,8 @@ def machine(machine_id: str) -> dict[str, Any]:
     wfs = db.query("SELECT workflow_id, status, stage, created_at, risk FROM workflows WHERE machine_id=? ORDER BY created_at DESC", (machine_id,))
     for h in hist:
         h.pop("technician", None)  # personal data not needed in this view
+    if ident["role"] in NO_COST_VIEW:
+        m = {k: v for k, v in m.items() if k != "downtime_cost_inr_per_hour"}
     return {"machine": {**m, "pilot": m["machine_class"] in fleet.PILOT_CLASSES}, "ml": r.get("ml"), "ml_error": r.get("ml_error") or r.get("error"),
             "data_quality": r.get("data_quality"), "scan_sim_clock": fleet.status().get("sim_clock"),
             "history": hist[:150], "failures": failures, "parts_used": parts_used, "workflows": wfs,
@@ -81,7 +90,9 @@ def machine(machine_id: str) -> dict[str, Any]:
 
 
 @router.get("/machines/{machine_id}/sensors")
-def machine_sensors(machine_id: str, hours: int = Query(72, ge=1, le=24 * 30), end: str | None = None) -> dict[str, Any]:
+def machine_sensors(machine_id: str, hours: int = Query(72, ge=1, le=24 * 30), end: str | None = None,
+                    ident: dict = Depends(deny_roles("IT/OT Admin"))) -> dict[str, Any]:
+    check_plant(ident, machine_id)
     try:
         now = pd.Timestamp(end) if end else admin.sim_now()
         res = historian.readings(machine_id, start=(now - pd.Timedelta(hours=hours)).isoformat(), end=now.isoformat(), limit=5000)

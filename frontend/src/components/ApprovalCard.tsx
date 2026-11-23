@@ -83,15 +83,15 @@ export default function ApprovalCard({ a, onDone }: { a: any; onDone?: () => voi
           <div className="row">
             <input style={{ flex: 1, minWidth: 220 }} placeholder="Comment (recorded in the audit trail)" value={comment} onChange={(e) => setComment(e.target.value)} />
             {a.kind === "escalation" ? (
-              <button className="primary" disabled={!!busy} onClick={() => decide("ACKNOWLEDGED")}><Check size={14} /> Acknowledge</button>
+              <button className="primary" disabled={!!busy || !roleOk} onClick={() => decide("ACKNOWLEDGED")}><Check size={14} /> Acknowledge</button>
             ) : (
               <>
-                <button className="danger" disabled={!!busy} onClick={() => decide("REJECTED")}><X size={14} /> Reject</button>
-                <motion.button layout className="primary" disabled={!!busy} onClick={() => decide("APPROVED")}><Check size={14} /> Approve</motion.button>
+                <button className="danger" disabled={!!busy || !roleOk} onClick={() => decide("REJECTED")}><X size={14} /> Reject</button>
+                <motion.button layout className="primary" disabled={!!busy || !roleOk} onClick={() => decide("APPROVED")}><Check size={14} /> Approve</motion.button>
               </>
             )}
           </div>
-          <Notice tone="warn" show={!roleOk}>You are acting as <b>{id.role}</b>. The server only accepts this decision from <b>{a.required_role}</b> — switch role in the top-right menu, or try it to see the refusal.</Notice>
+          <Notice tone="info" show={!roleOk}>View only. This decision belongs to <b>{a.required_role}</b>; you are signed in as <b>{id.role}</b>. The server refuses it from any other role.</Notice>
           <Notice tone="bad" show={!!err}>{err}</Notice>
         </div>
       )}

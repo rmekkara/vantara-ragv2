@@ -1,12 +1,15 @@
 import { ClipboardCheck, ClipboardList, Database } from "../components/icons";
 import { useNavigate } from "react-router-dom";
-import { fmtTs, useApi } from "../api";
+import { fmtTs, useApi, useIdentity } from "../api";
+import { canView } from "../roles";
 import { Swap } from "../components/motion";
 import { Badge, CardHead, Empty, Err, Notice, PageHead, PageSkeleton } from "../components/ui";
 
 export default function WorkOrders() {
   const { data, error } = useApi<any>("/api/work-orders", 5000);
   const nav = useNavigate();
+  const { role } = useIdentity();
+  const open = canView(role, "workflows");
   return (
     <>
       <PageHead title="Work Orders" sub="Draft → waiting approval → released → scheduled. Release needs Maintenance Manager approval through the Action Layer." />
@@ -19,10 +22,10 @@ export default function WorkOrders() {
               <CardHead title="Predictive work orders" icon={ClipboardCheck} />
               <div className="table-wrap">
                 <table>
-                  <thead><tr><th>Work order</th><th>Status</th><th>Machine</th><th>Issue</th><th>Priority</th><th>Window</th><th className="num">Hours</th><th>Parts</th><th>SOPs</th><th className="num">Conf.</th><th>Scheduled</th></tr></thead>
+                  <thead><tr><th>Work order</th><th>Status</th><th>Machine</th><th>Issue</th><th>Priority</th><th>Window</th><th className="num">Hours</th><th>Parts</th><th>SOPs</th><th className="num">Conf.</th><th>Scheduled</th><th>Job</th></tr></thead>
                   <tbody>
                     {data.work_orders.map((w: any) => (
-                      <tr key={w.workflow_id} className="clickable" onClick={() => nav(`/workflows/${w.workflow_id}`)}>
+                      <tr key={w.workflow_id} className={open ? "clickable" : ""} onClick={() => open ? nav(`/workflows/${w.workflow_id}`) : nav("/")}>
                         <td><div className="machine-cell"><span className="id">{w.cmms_id ?? "Not created"}</span><span className="id">{w.workflow_id}</span></div></td>
                         <td><Badge s={w.workflow_status === "WAITING_WORK_ORDER_APPROVAL" ? "WAITING_APPROVAL" : w.status} /></td>
                         <td className="id">{w.machine_id}</td><td className="small">{w.draft.failure_mode.replace(/_/g, " ").toLowerCase()}</td><td>{w.draft.priority}</td>
@@ -30,6 +33,7 @@ export default function WorkOrders() {
                         <td className="small id">{w.draft.parts.map((p: any) => p.part_number).join(", ")}</td>
                         <td className="small id">{w.draft.sop_references.map((r: any) => `${r.doc_id} v${r.version}`).join(", ")}</td>
                         <td className="num">{w.confidence}</td><td className="small tnum">{fmtTs(w.scheduled)}</td>
+                        <td className="small">{w.job ? <><Badge s={w.job.status} /> <span className="muted">{w.job.assigned_to}</span></> : "–"}</td>
                       </tr>
                     ))}
                   </tbody>
