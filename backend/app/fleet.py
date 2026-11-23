@@ -15,7 +15,7 @@ from .adapters.enterprise.base import ApiError, DependencyError
 from .adapters.ml import MLUnavailable, get_ml_adapter
 
 PILOT_CLASSES = ("IMM", "VMC")
-_LOCK = threading.Lock()
+_LOCK = threading.RLock()  # re-entrant: scan() calls status() while holding it
 _CACHE: dict[str, Any] = {"sim_clock": None, "results": {}, "running": False, "started": None, "finished": None, "errors": 0}
 
 
