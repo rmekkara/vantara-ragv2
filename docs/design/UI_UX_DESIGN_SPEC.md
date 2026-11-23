@@ -1,0 +1,286 @@
+# Handoff Spec: Vantara Maintenance — UI/UX redesign
+
+Designer → developer handoff for the full web app (13 pages + shared shell).
+Skills applied: `frontend-design` (direction), `web-animation-design` (motion), `design:design-handoff` (spec format).
+
+---
+
+## 1. Overview
+
+**Who uses it:** maintenance managers, planners, EHS, procurement, VP, technicians — people making
+safety- and money-relevant decisions under time pressure on a desktop, 8 h a day.
+
+**Direction — "Pro app, not dashboard".** The product should feel like an Apple first-party pro tool
+(Xcode Organizer, Final Cut inspector, Health): calm neutral canvas, a translucent sidebar *material*,
+content on soft rounded cards, one accent colour (system blue), semantic system colours used only for
+status, line icons in the SF Symbols idiom, large-title page headers, tabular numerals, and motion that
+explains *where things come from and go to*.
+
+**The one thing to remember:** the workflow detail reads like a living timeline — each stage lights up
+in sequence, approvals slide in as cards you act on, and every state change visibly transitions.
+
+**Hard rules carried from the product spec:** no gradients, no robot / brain / sparkle "AI" metaphors,
+no decorative chrome, explicit citations / approvals / traceability, workflow-centric not chat-centric.
+
+**The motion rule (from the brief): nothing appears out of nothing.** Every element that mounts,
+unmounts, swaps content, changes value or changes size must animate. Exceptions: none — reduced-motion
+users get instant opacity-free swaps (see §9).
+
+---
+
+## 2. Layout
+
+| Region | Spec |
+|---|---|
+| Shell | CSS grid `sidebar (232px) | main (1fr)`; full viewport height; main scrolls, sidebar is sticky |
+| Sidebar | Translucent material `--material-sidebar` + `backdrop-filter: saturate(180%) blur(24px)`; 12px inner padding; hairline right border |
+| Toolbar (top of main) | 52px tall, sticky, same material as sidebar but `--material-toolbar`; holds status chips (left) and role menu (right) |
+| Content | max-width 1440px, centred, padding `--space-6` (24px) horizontal, `--space-5` top |
+| Page header | Large title + subtitle + trailing actions; 28px title |
+| Card grid | 12-col mental model; implemented as `.grid g2/g3/g4/g-side` with `--space-4` (16px) gaps |
+
+**Breakpoints**
+
+| Breakpoint | Changes |
+|---|---|
+| ≥ 1280px | Default. Side column (`g-side`) 380px |
+| 1024–1279px | `g4 → 2 cols`, `g3 → 2 cols`, side column stacks under main |
+| 768–1023px | Sidebar collapses to 72px icon rail (labels hidden, tooltips via `title`) |
+| < 768px | Sidebar hidden; toolbar shows a menu button that opens the sidebar as a sheet (slides from left) |
+
+Why: the app is desktop-first (1366×768+); tablet keeps icons because supervisors carry tablets on the floor.
+
+---
+
+## 3. Design tokens
+
+Token names are the CSS custom properties in `frontend/src/design/tokens.css`. Light / dark values switch
+on `prefers-color-scheme` (and `[data-theme]` override).
+
+### Colour
+
+| Token | Light | Dark | Usage |
+|---|---|---|---|
+| `--bg` | #F5F5F7 | #000000 | Window canvas |
+| `--surface` | #FFFFFF | #1C1C1E | Cards |
+| `--surface-2` | #FAFAFC | #2C2C2E | Inset areas, table headers, inputs |
+| `--fill` | rgba(120,120,128,.12) | rgba(120,120,128,.24) | Secondary buttons, segmented track |
+| `--fill-hover` | rgba(120,120,128,.18) | rgba(120,120,128,.32) | Hover of fills |
+| `--separator` | rgba(60,60,67,.12) | rgba(84,84,88,.6) | Hairlines |
+| `--label` | #1D1D1F | #F5F5F7 | Primary text |
+| `--label-2` | rgba(60,60,67,.72) | rgba(235,235,245,.68) | Secondary text |
+| `--label-3` | rgba(60,60,67,.48) | rgba(235,235,245,.42) | Tertiary / captions |
+| `--accent` | #0071E3 | #0A84FF | Primary actions, links, selection |
+| `--green` | #248A3D | #30D158 | OK / confirmed / ready |
+| `--orange` | #C93400 | #FF9F0A | Waiting / pending / degraded |
+| `--red` | #D70015 | #FF453A | Blocked / failed / high risk / restricted |
+| `--purple` | #8944AB | #BF5AF2 | STUB labels only (teammate component placeholders) |
+| `--teal` | #0071A4 | #64D2FF | Info / in-transit |
+| `--material-sidebar` | rgba(246,246,248,.78) | rgba(28,28,30,.72) | Sidebar |
+| `--material-toolbar` | rgba(245,245,247,.72) | rgba(0,0,0,.62) | Sticky toolbar |
+
+Status tints are `color-mix(in srgb, <status> 14%, transparent)` backgrounds with the status colour as text.
+Light-mode status colours are the *accessible* (darker) Apple variants so tinted pills pass 4.5:1.
+
+### Typography
+
+Font stack `--font`: `-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI Variable", system-ui, sans-serif`.
+*Why:* this is meant to look like an Apple product, so on macOS it renders SF Pro; on Windows/Linux Inter is the
+closest open metric match (loaded from Google Fonts with `opsz`). Mono `--mono`: `"SF Mono", ui-monospace, "Cascadia Mono", Menlo, monospace`.
+All numbers use `font-variant-numeric: tabular-nums`.
+
+| Token | Size / line / weight / tracking | Usage |
+|---|---|---|
+| `--t-large-title` | 28 / 34 / 700 / -0.022em | Page title |
+| `--t-title-2` | 20 / 25 / 600 / -0.017em | KPI values, dialog titles |
+| `--t-title-3` | 17 / 22 / 600 / -0.01em | Card titles |
+| `--t-headline` | 14 / 19 / 600 | Row primary text, timeline node title |
+| `--t-body` | 13.5 / 19 / 400 | Default |
+| `--t-callout` | 13 / 18 / 400 | Secondary copy |
+| `--t-footnote` | 12 / 16 / 400 | Meta lines |
+| `--t-caption` | 11 / 13 / 500 / +0.02em | Table headers, chip labels (sentence case, not uppercase) |
+
+### Spacing, radius, elevation
+
+| Token | Value | Usage |
+|---|---|---|
+| `--space-1..8` | 4, 8, 12, 16, 20, 24, 32, 40 | Gaps / padding |
+| `--radius-s` | 6px | Pills, inputs |
+| `--radius-m` | 10px | Buttons, segmented, list rows |
+| `--radius-l` | 14px | Cards |
+| `--radius-xl` | 20px | Dialogs, app icon |
+| `--shadow-card` | 0 0 0 .5px separator, 0 1px 2px rgba(0,0,0,.04), 0 4px 12px rgba(0,0,0,.03) | Cards |
+| `--shadow-pop` | 0 0 0 .5px separator, 0 10px 30px rgba(0,0,0,.12), 0 2px 6px rgba(0,0,0,.06) | Menus, popovers |
+| `--shadow-dialog` | 0 24px 60px rgba(0,0,0,.25) | Dialogs |
+
+---
+
+## 4. Brand
+
+* **App icon / logo mark** (`components/Logo.tsx`, `public/favicon.svg`): squircle tile (`--radius-xl`), solid
+  ink `#1D1D1F` (dark mode: `#F5F5F7`), with a white "V" whose right stroke continues into a single
+  pulse line — *machine health* (the V of Vantara + a vital sign). Flat, no gradient.
+* **Wordmark:** "Vantara" 15/600 + "Maintenance" 11/500 `--label-2` beneath. Sidebar header only.
+* **Icons:** `lucide-react` line icons at 1.75 stroke, 16px in lists / 18px in nav — closest open set to SF Symbols.
+  Never use Bot, Brain, Sparkles, Wand icons.
+
+| Nav item | Icon |
+|---|---|
+| Operations Overview | `LayoutGrid` |
+| Machines | `Factory` |
+| Active Workflows | `Workflow` |
+| Maintenance Planning | `CalendarClock` |
+| Work Orders | `ClipboardList` |
+| Spares & Inventory | `Boxes` |
+| Procurement | `ShoppingCart` |
+| Approvals | `ShieldCheck` (+ red count badge) |
+| Technician Assistant | `Wrench` |
+| Observability | `Activity` |
+| Audit Trail | `ScrollText` |
+| Demo / Failure Lab | `FlaskConical` |
+| Settings / Integrations | `Settings2` |
+
+Timeline node icons: Sensor `Gauge`, ML `LineChart`, Diagnosis `Stethoscope`, Evidence `FileText`, Safety `ShieldAlert`,
+Work order `ClipboardCheck`, Planning `CalendarClock`, Spares `Package`, Procurement `ShoppingCart`, Approvals `UserCheck`, Actions `Send`.
+
+---
+
+## 5. Components
+
+| Component | Variants | Props | Notes |
+|---|---|---|---|
+| `Card` (`.panel`) | default, `tight` (no padding, for tables), `inset` | `title`, `icon`, `trailing` | Title row: 17/600 + optional icon chip + trailing meta. Enters with stagger (§8) |
+| `Button` | `primary` (accent fill), default (fill), `plain` (text), `danger` (red text on fill) | `icon`, `loading`, `disabled` | Height 30, radius `--radius-m`, 0 12px. Loading → spinner crossfades in place of icon; width animates via `layout` |
+| `StatusPill` (`Badge`) | ok / warn / bad / info / muted / stub | `s`, `t` | Leading 6px dot, tinted bg; **value changes crossfade** (key = status) |
+| `Chip` (toolbar) | neutral, ok, warn, bad | `icon`, `label`, `value` | Toolbar status items: sim clock, Plant 2 link, API state |
+| `SegmentedControl` | — | `options`, `value`, `onChange` | Track `--fill`, thumb `--surface` + shadow; **thumb slides with shared layout** |
+| `Tabs` | underline | `tabs`, `value` | Indicator slides (shared layout); content swaps with direction-aware slide (§8) |
+| `Menu` (popover) | — | `trigger`, `items` | Used for role switcher. Scale+fade from its anchor corner |
+| `Listbox` | searchable | `options`, `value` | Replaces native `<select>` for machine picker (40 items, filterable) |
+| `Dialog` | confirm, destructive | `title`, `body`, `confirmLabel`, `tone` | Replaces `window.confirm`. Backdrop + sheet animation |
+| `Toast` | success, error, info | `title`, `detail` | Bottom-right stack; replaces inline "Done"/success notices |
+| `Notice` | info / warn / bad / ok / stub | `icon` | Inline persistent messages (waiting reasons, stubs). Enters/exits with height collapse |
+| `Kpi` | — | `label`, `value`, `note`, `tone`, `icon` | Value is `AnimatedNumber` when numeric |
+| `AnimatedNumber` | — | `value`, `format` | Tweens old→new over 450ms ease-out |
+| `Skeleton` | line, block, row | — | Breathing placeholder while loading; crossfades to content |
+| `Swap` | — | `k` (key) | Generic crossfade for any text/value/region whose identity changes |
+| `Collapse` | — | `open` | Height + opacity disclosure (timeline events, details) |
+| `EmptyState` | — | `icon`, `title`, `hint` | Centered icon in a tinted circle, 14/600 title, footnote hint |
+| `Timeline` | — | `nodes` | Node = 28px icon disc coloured by state + title + meta; connector line fills in sequentially |
+| `ApprovalCard` | pending, decided | `a` | Left accent bar by state; decision buttons; planner options as radio list; exits with height collapse when decided |
+
+---
+
+## 6. States and interactions
+
+| Element | State | Behaviour |
+|---|---|---|
+| Buttons | Hover | Fill → `--fill-hover` (150ms ease). Primary darkens 8% |
+| Buttons | Active | `scale(.97)` 100ms ease-out |
+| Buttons | Disabled | 40% opacity, no pointer, no press scale |
+| Buttons | Loading | Spinner replaces icon (crossfade), label stays, button disabled |
+| Nav row | Hover | `--fill` background 150ms |
+| Nav row | Selected | Tinted pill (`--fill-hover`), icon in accent; **pill slides between rows** (shared layout, spring 0.35s / bounce 0.15) |
+| Table row | Hover | `--surface-2` background 120ms; whole row clickable where it navigates (cursor pointer) |
+| Inputs | Focus | 3px accent ring `color-mix(accent 35%)`, 150ms |
+| Status pill | Value change | Old pill fades/scales out (0.96), new fades/scales in, 180ms |
+| Approve/Reject | Server refuses (wrong role) | Error notice expands under the buttons + error toast; card stays |
+| Approve/Reject | Success | Toast "Approved – Work-order release"; the pending card collapses out, workflow timeline advances |
+| Role menu | Open | Popover scales from 0.96 at top-right origin; items listed with role icons |
+| Destructive actions | Click | Confirmation `Dialog` (never `window.confirm`) |
+
+---
+
+## 7. Content specifications & edge cases
+
+* **Loading:** every page shows skeletons shaped like the final layout (KPI tiles, card, 6 table rows) and crossfades to content. Never a bare "Loading…".
+* **Empty:** `EmptyState` with an icon and a one-line hint telling the user the next action ("Start one from Operations Overview").
+* **Error (dependency down):** `Notice` bad + `WifiOff`/`ServerCrash` icon, message names the dependency; never blank.
+* **Long text:** waiting reasons and snippets wrap (max 3 lines in tables, `-webkit-line-clamp`), full text in `title`.
+* **IDs:** monospaced, `user-select: all` so a click selects the whole ID.
+* **Big numbers:** INR in Indian grouping (₹2,72,40,000), tabular numerals, right-aligned.
+* **Stubs:** always visible as purple STUB pills — honesty is a feature.
+* **Slow connections:** polling never blanks content; stale data stays with no flicker; only changed values animate.
+
+---
+
+## 8. Motion specification
+
+Library: `framer-motion` for presence/layout/springs; CSS keyframes for simple mount reveals. Only `transform`
+and `opacity` animate, except `Collapse` (height) which is used for rare disclosures.
+
+### Tokens (`design/motion.ts`, mirrored as CSS vars)
+
+| Token | Value | Use |
+|---|---|---|
+| `--ease-out` | cubic-bezier(0.23, 1, 0.32, 1) | All enters/exits |
+| `--ease-in-out` | cubic-bezier(0.645, 0.045, 0.355, 1) | On-screen movement/morph |
+| `--ease` | ease | Hover/colour |
+| `dur.micro` | 120ms | Press, hover |
+| `dur.fast` | 180ms | Pills, swaps, tooltips, menu exit |
+| `dur.base` | 240ms | Cards, rows, menus, tabs |
+| `dur.slow` | 320ms | Route transitions, dialogs |
+| `spring.ui` | `{ type: "spring", duration: 0.35, bounce: 0.15 }` | Selection pills, segmented thumb, tab underline, layout shifts |
+
+Exits are ~25% faster than enters.
+
+### Choreography
+
+| Element | Trigger | Animation | Duration | Easing |
+|---|---|---|---|---|
+| Page | Route change | Out: opacity 1→0, y 0→-6. In: opacity 0→1, y 10→0 | out 140 / in 280ms | ease-out |
+| Cards / KPI tiles | Mount | opacity 0→1, y 12→0, scale .985→1; stagger 35ms (max 10) | 320ms | ease-out |
+| Table rows | Mount (incl. rows added by polling) | opacity 0→1, y 6→0; stagger 18ms (first 20 rows) | 220ms | ease-out |
+| Table rows | Removal (approvals list) | opacity →0, height collapse | 180ms | ease-out |
+| Sidebar selection pill | Navigate | Shared-layout slide | spring.ui | spring |
+| Tabs underline | Tab change | Shared-layout slide | spring.ui | spring |
+| Tab content | Tab change | Out: opacity 0, x ∓12. In: opacity 1, x ±12→0 (direction = tab index delta) | 120 / 220ms | ease-out |
+| Segmented thumb | Change | Shared-layout slide | spring.ui | spring |
+| Status pill | Value change | Crossfade + scale .96↔1 | 180ms | ease-out |
+| KPI number | Value change | Count tween | 450ms | ease-out |
+| Text values (clock, link state) | Change | `Swap`: crossfade + y 4 | 180ms | ease-out |
+| Notice / error / banner | Appear / disappear | Height 0↔auto + opacity; content y -4→0 | 240 / 180ms | ease-out |
+| Approval card (pending → decided) | Decision | Collapse out; siblings slide up via layout | 240ms | ease-out / spring.ui |
+| Timeline node | State change | Icon disc colour crossfade 240ms; connector segment fills top→bottom (scaleY 0→1) | 400ms | ease-in-out |
+| Timeline event list | Expand | `Collapse` | 240ms | ease-out |
+| Menu / popover / listbox | Open / close | scale .96→1 + opacity from anchor origin; close reverse | 180 / 140ms | ease-out |
+| Dialog | Open / close | Backdrop opacity 0→1; sheet opacity 0→1, scale .96→1, y 8→0 | 260 / 180ms | ease-out (paired) |
+| Toast | Show / dismiss | In: y 16→0 + opacity; out: opacity + scale .96; stack reflows via layout | 260 / 180ms | ease-out |
+| Skeleton → content | Data arrives | Crossfade (`Swap`) | 200ms | ease-out |
+| Skeleton breathe | Loading | Opacity 0.45↔1 on a flat fill (no gradient sweep — product rule) | 1.4s alternate loop | ease-in-out |
+| Charts | First mount only | Line draw-in | 600ms | ease-out; polling updates do **not** re-animate |
+| Buttons | Press | scale .97 | 120ms | ease-out |
+| Chaos banner | Conditions on/off | Height reveal from top + opacity | 240ms | ease-out |
+| Live status dot | Plant 2 online / API up | Soft 2s opacity pulse ring (ambient) | 2s loop | ease-in-out |
+
+**Frequency rule:** hover effects on rows/nav are colour-only (no movement) because users hit them hundreds of times a day.
+
+---
+
+## 9. Accessibility
+
+* **Reduced motion:** `MotionConfig reducedMotion="user"` plus a global `@media (prefers-reduced-motion: reduce)` that sets
+  `animation: none; transition: none` on every animated class; framer transitions get `duration: 0` via a reduced-motion context.
+  Content still appears — just without movement.
+* **Focus order:** sidebar → toolbar (chips are not focusable, role menu is) → page header actions → content in DOM order.
+  Visible focus ring on every interactive element (`:focus-visible`, 3px accent ring).
+* **ARIA:** nav has `aria-label="Primary"`, current page `aria-current="page"`; segmented control is `role="radiogroup"` with
+  `role="radio"`/`aria-checked`; tabs are `role="tablist"`/`tab`/`tabpanel` with arrow-key navigation; Menu is `role="menu"`,
+  Listbox `role="listbox"`; Dialog `role="dialog" aria-modal` with focus trap, Esc closes, focus returns to trigger;
+  toasts live in an `aria-live="polite"` region (errors `assertive`); status pills include text, never colour alone.
+* **Contrast:** all text ≥ 4.5:1 on its surface in both themes (light status colours are the accessible variants).
+* **Keyboard:** Esc closes menus/dialogs/listbox; ↑/↓/Enter in menus and listbox; ←/→ in tabs and segmented controls.
+
+---
+
+## 10. Implementation notes for the developer
+
+1. `npm i framer-motion lucide-react` (pin exact versions).
+2. Replace `styles.css` with `design/tokens.css` (tokens, base, components, keyframes, reduced-motion block).
+3. Build primitives in `components/motion.tsx` (`Page`, `Swap`, `Collapse`, `AnimatedNumber`, `Reveal`) and
+   `components/ui.tsx` (`Badge`, `Notice`, `Err`, `EmptyState`, `Skeleton`, `Kpi`, `Card`), plus
+   `SegmentedControl`, `Tabs`, `Menu`, `Listbox`, `Dialog`, `Toast`.
+4. Wrap routes in `AnimatePresence mode="wait"` keyed by pathname; wrap the app in `MotionConfig` + `ToastProvider`.
+5. Keep keys stable on polled lists so rows don't re-animate every poll; only genuinely new rows animate.
+6. Replace every `window.confirm`, inline "Done" message, native role/machine `<select>` and bare "Loading…" per §5–7.
+7. Never animate layout properties except inside `Collapse`; prefer `layout` on parents so siblings glide instead of jump.

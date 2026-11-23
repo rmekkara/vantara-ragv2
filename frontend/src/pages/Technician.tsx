@@ -1,62 +1,79 @@
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowUp, BookOpen, Ban, FileWarning, HelpCircle, Languages, RefreshCw, Wrench } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../api";
+import { Segmented } from "../components/controls";
 import MachinePicker from "../components/MachinePicker";
-import { Badge, Err, Stub } from "../components/ui";
+import { Notice, PageHead, Stub } from "../components/ui";
+import { dur, ease } from "../design/motion";
 
-const EXAMPLES = ["How do I replace the spindle bearing?", "AL-410 drive overtemp alarm - what checks can I do?", "How do I replace the hydraulic pump?",
+const EXAMPLES = ["How do I replace the spindle bearing?", "AL-410 drive overtemp alarm — what checks can I do?", "How do I replace the hydraulic pump?",
   "How do I replace the servo drive inside the cabinet?", "How do I clean the central coolant pit?", "Heater band replacement steps"];
+const TYPE: Record<string, [string, any]> = { ANSWER: ["ok", BookOpen], REFUSED: ["bad", Ban], NO_VALID_SOP: ["bad", FileWarning], NO_ANSWER: ["warn", HelpCircle], UNAVAILABLE: ["warn", HelpCircle], ERROR: ["bad", HelpCircle] };
 
 export default function Technician() {
   const [sp] = useSearchParams();
   const [machine, setMachine] = useState(sp.get("machine") || "P1-VMC-04");
   const [q, setQ] = useState("");
-  const [simple, setSimple] = useState(true);
-  const [lang, setLang] = useState("en");
-  const [log, setLog] = useState<{ q: string; m: string; r: any }[]>([]);
+  const [mode, setMode] = useState<"simple" | "full">("simple");
+  const [lang, setLang] = useState<"en" | "hi">("en");
+  const [log, setLog] = useState<{ id: number; q: string; m: string; r: any }[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function ask(question: string) {
-    if (!question.trim()) return;
+    if (!question.trim() || busy) return;
     setBusy(true); setErr(null);
     try {
-      const r = await api<any>("/api/technician/ask", { method: "POST", body: { machine_id: machine, question, simple, language: lang } });
-      setLog((l) => [{ q: question, m: machine, r }, ...l]);
+      const r = await api<any>("/api/technician/ask", { method: "POST", body: { machine_id: machine, question, simple: mode === "simple", language: lang } });
+      setLog((l) => [{ id: Date.now(), q: question, m: machine, r }, ...l]);
       setQ("");
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   }
   return (
     <>
-      <div className="page-head">
-        <h1>Technician Assistant</h1>
-        <span className="sub">Answers only from the current approved SOP for this machine's model. Always shows the source. Read-only.</span>
-        <Stub label="STUB retrieval (R3 RAG pending)" />
-      </div>
+      <PageHead title="Technician Assistant" sub={<>Answers only from the current approved SOP for this machine's model, always with the source. Read-only. <Stub label="Stub retrieval · R3 pending" /></>} />
       <div className="panel">
-        <div className="filters">
-          <label>Machine <MachinePicker value={machine} onChange={setMachine} /></label>
-          <label><input type="checkbox" checked={simple} onChange={(e) => setSimple(e.target.checked)} /> Short / simple</label>
-          <label>Language <select value={lang} onChange={(e) => setLang(e.target.value)}><option value="en">English</option><option value="hi">Hindi / bilingual</option></select></label>
+        <div className="filters" style={{ marginBottom: 12 }}>
+          <MachinePicker value={machine} onChange={setMachine} />
+          <Segmented label="Answer style" value={mode} onChange={setMode} options={[["simple", "Short & simple"], ["full", "Full"]]} />
+          <Segmented label="Language" value={lang} onChange={setLang} options={[["en", "English"], ["hi", "हिन्दी / bilingual"]]} />
         </div>
-        <form className="row" onSubmit={(e) => { e.preventDefault(); ask(q); }}>
-          <input style={{ flex: 1 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask about a procedure for this machine…" />
-          <button className="primary" disabled={busy}>Ask</button>
+        <form className="row" onSubmit={(e) => { e.preventDefault(); ask(q); }} style={{ flexWrap: "nowrap" }}>
+          <div style={{ position: "relative", flex: 1 }}>
+            <Wrench size={15} style={{ position: "absolute", left: 12, top: 10, color: "var(--label-3)" }} />
+            <input style={{ width: "100%", height: 36, paddingLeft: 36, borderRadius: 18 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask about a procedure for this machine…" aria-label="Question" />
+          </div>
+          <button className="primary icon-only" style={{ height: 36, width: 36, borderRadius: 18 }} disabled={busy || !q.trim()} aria-label="Ask">
+            {busy ? <RefreshCw size={15} className="spin" /> : <ArrowUp size={16} />}
+          </button>
         </form>
-        <div className="row small" style={{ marginTop: 6 }}>{EXAMPLES.map((x) => <button key={x} style={{ fontSize: 11 }} onClick={() => ask(x)}>{x}</button>)}</div>
+        <div className="row" style={{ marginTop: 10 }}>{EXAMPLES.map((x) => <button key={x} style={{ height: 26, fontSize: 12, borderRadius: 13 }} disabled={busy} onClick={() => ask(x)}>{x}</button>)}</div>
       </div>
-      <Err e={err} />
-      {log.map(({ q, m, r }, i) => (
-        <div className="panel" key={i}>
-          <div className="phead"><div><span className="muted small">{m} · </span><b>{q}</b></div><Badge s={r.answer_type} /></div>
-          {r.answer && <div className={r.answer_type === "ANSWER" ? "" : `notice ${r.answer_type === "REFUSED" || r.answer_type === "NO_VALID_SOP" ? "bad" : "warn"}`}>{r.answer}</div>}
-          {r.steps?.length > 0 && <ol className="steps">{r.steps.map((s: string, j: number) => <li key={j}>{s}</li>)}</ol>}
-          {r.sources?.map((s: any) => <div key={s.doc_id} className="small" style={{ marginTop: 6 }}>Source: <b className="mono">{s.doc_id} v{s.version}</b> · {s.section} · approved {s.approval_date}</div>)}
-          {r.eligibility && <div className="small" style={{ marginTop: 6 }}>{r.eligibility.map((c: any) => <div key={c.version}>{c.doc_id} v{c.version} ({c.status}): {c.checks.filter((x: any) => !x.pass).map((x: any) => x.detail).join("; ")}</div>)}</div>}
-          {r.notes?.map((n: string) => <div key={n} className="small muted">{n}</div>)}
-          <div className="small muted mono">session {r.session_id}</div>
-        </div>
-      ))}
+      <Notice tone="bad" show={!!err}>{err}</Notice>
+      <div style={{ marginTop: 16 }}>
+        <AnimatePresence initial={false}>
+          {log.map(({ id, q, m, r }) => {
+            const [t, Icon] = TYPE[r.answer_type] ?? ["info", HelpCircle];
+            return (
+              <motion.div key={id} layout initial={{ opacity: 0, y: -8, scale: 0.99 }} animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: dur.base, ease: ease.out } }}
+                exit={{ opacity: 0 }} className="panel" style={{ marginBottom: 16, animation: "none" }}>
+                <div className="phead">
+                  <h2><span className="icon-chip" style={{ ["--c" as any]: `var(--${t === "ok" ? "green" : t === "bad" ? "red" : "orange"})` }}><Icon size={15} /></span>{q}</h2>
+                  <span className="row"><span className="id small muted">{m}</span><span className={`badge b-${t}`}>{r.answer_type.replace(/_/g, " ").toLowerCase()}</span></span>
+                </div>
+                {r.answer && (r.answer_type === "ANSWER" ? <div style={{ fontWeight: 500 }}>{r.answer}</div> : <div className={`notice ${t}`}><Icon size={16} /><div>{r.answer}</div></div>)}
+                {r.steps?.length > 0 && <ol className="steps">{r.steps.map((s: string, j: number) => <li key={j} style={{ animationDelay: `${j * 30}ms` }}>{s}</li>)}</ol>}
+                {r.sources?.map((s: any) => <div key={s.doc_id} className="row small" style={{ marginTop: 10 }}><BookOpen size={14} color="var(--green)" /> <b className="id">{s.doc_id} v{s.version}</b> <span className="muted">{s.section} · approved {s.approval_date}</span></div>)}
+                {r.eligibility && <div className="small muted" style={{ marginTop: 8 }}>{r.eligibility.map((c: any) => <div key={c.version}>{c.doc_id} v{c.version} ({c.status}): {c.checks.filter((x: any) => !x.pass).map((x: any) => x.detail).join("; ")}</div>)}</div>}
+                {r.notes?.map((n: string) => <div key={n} className="row small muted" style={{ marginTop: 6 }}><Languages size={13} /> {n}</div>)}
+                <div className="id small muted" style={{ marginTop: 8 }}>session {r.session_id}</div>
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
+      </div>
     </>
   );
 }

@@ -69,6 +69,8 @@ scripts/           start_all, reset_demo, health_check, eval_ml_baseline, demo_c
 docs/              implementation package specs (source priority, architecture, contracts, guardrails...)
 ```
 
+UI/UX: the interface follows `docs/design/UI_UX_DESIGN_SPEC.md` (tokens, components, light/dark, motion choreography, accessibility). Design system lives in `frontend/src/design/` (tokens.css, motion.ts) and `frontend/src/components/` (motion primitives, overlays, controls, logo). Every element animates on enter, exit and change; `prefers-reduced-motion` disables movement.
+
 Frontend routes: Operations Overview · Machines · Machine detail · Active Workflows · Workflow detail (timeline, diagnosis & evidence, safety gate, work order, planning, spares & procurement, approvals, actions & queue) · Maintenance Planning · Work Orders · Spares & Inventory · Procurement · Approvals · Technician Assistant · Observability · Audit Trail · Demo / Failure Lab · Settings / Integrations.
 
 Backend API: `/api/dashboard`, `/api/machines[/{id}[/sensors]]`, `/api/workflows[/{id}[/events|/resume|/cancel]]`, `/api/approvals[/{id}/decision]`, `/api/work-orders`, `/api/planning/{machine}`, `/api/spares/{machine}`, `/api/procurement`, `/api/technician/ask`, `/api/observability/summary`, `/api/audit`, `/api/integrations/health`, `/api/demo/{state,reset,clock,chaos,scenario/{key}}`, `/api/settings`, `/api/queue`.

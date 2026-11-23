@@ -1,102 +1,132 @@
+import { AnimatePresence, motion } from "framer-motion";
+import { AlertOctagon, Clock, CloudOff, Database, FlaskConical, Lock, Play, RotateCcw, ServerCrash, Snowflake, Timer, Trash2, Waves } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, fmtTs, useApi, useIdentity } from "../api";
-import { Badge, Err } from "../components/ui";
+import { Segmented } from "../components/controls";
+import { Swap } from "../components/motion";
+import { useConfirm, useToast } from "../components/overlays";
+import { Badge, CardHead, Empty, Notice, PageHead, PageSkeleton } from "../components/ui";
+import { spring } from "../design/motion";
 
 export default function DemoLab() {
   const id = useIdentity();
+  const toast = useToast();
+  const confirm = useConfirm();
   const { data: st, reload } = useApi<any>("/api/demo/state", 4000);
   const { data: q, reload: reloadQ } = useApi<any>("/api/queue", 4000);
   const [clock, setClock] = useState("");
-  const [msg, setMsg] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
   const [chaos, setChaos] = useState<any>({ timeout_rate: 0, error_rate: 0, latency_ms: 0, target_prefixes: "", stale_feed_machines: "" });
+  const [busy, setBusy] = useState<string | null>(null);
   useEffect(() => {
     if (st?.chaos) setChaos({ ...st.chaos, target_prefixes: (st.chaos.target_prefixes || []).join(","), stale_feed_machines: (st.chaos.stale_feed_machines || []).join(",") });
     if (st?.sim_clock && !clock) setClock(st.sim_clock.slice(0, 16));
   }, [st]);
   const isAdmin = id.role === "Admin";
 
-  async function call(path: string, body?: unknown, label?: string) {
-    setErr(null); setMsg(null);
-    try { const r = await api<any>(path, { method: "POST", body }); setMsg(label ?? "Done"); reload(); reloadQ(); return r; }
-    catch (e) { setErr((e as Error).message); }
+  async function call(key: string, path: string, body: unknown, title: string, detail?: string) {
+    setBusy(key);
+    try { await api<any>(path, { method: "POST", body }); toast({ tone: "ok", title, detail }); reload(); reloadQ(); }
+    catch (e) { toast({ tone: "bad", title: "Request refused", detail: (e as Error).message }); }
+    finally { setBusy(null); }
   }
   const list = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 
+  async function resetAll() {
+    const ok = await confirm({ title: "Reset everything?", body: "Resets the mock enterprise systems (clock, chaos, work orders, stock, purchase requisitions) and clears every workflow, approval and trace event in this app. This cannot be undone.",
+      confirmLabel: "Reset everything", tone: "danger", icon: <span className="icon-chip" style={{ ["--c" as any]: "var(--red)", width: 40, height: 40, borderRadius: 12 }}><Trash2 size={20} /></span> });
+    if (ok) call("reset", "/api/demo/reset", undefined, "Everything reset", "Clock back to Sat 14 Nov 2026 08:00 IST");
+  }
+
+  const faultBtn = (k: "ml_down" | "rag_down", label: string, Icon: any) => {
+    const on = !!st?.app_faults?.[k];
+    return (
+      <button className={on ? "danger" : ""} disabled={!isAdmin || busy === k} onClick={() => call(k, "/api/demo/chaos", { [k]: !on }, `${label} ${on ? "restored" : "taken down"}`)}>
+        <Icon size={14} /> {label} · <Swap k={String(on)} inline>{on ? "down" : "up"}</Swap>
+      </button>
+    );
+  };
+
   return (
     <>
-      <div className="page-head"><h1>Demo / Failure Lab</h1><span className="sub">Admin only. Active conditions are always shown in the red banner so a failure is never mistaken for normal behaviour.</span></div>
-      {!isAdmin && <div className="notice warn">Switch the demo role to <b>Admin</b> to use these controls (the backend rejects other roles).</div>}
-      <Err e={err} />
-      {msg && <div className="notice ok">{msg}</div>}
-      <div className="grid g2">
-        <div className="panel">
-          <h2>Replay scenarios</h2>
-          <div className="small muted" style={{ marginBottom: 6 }}>Presets only move the simulation clock / chaos switches. You still start the workflow; every result is computed live from the mock APIs.</div>
-          <table>
-            <thead><tr><th>Key</th><th>Scenario</th><th>Machine</th><th>Clock</th><th /></tr></thead>
-            <tbody>{Object.entries(st?.scenarios ?? {}).map(([k, s]: any) => (
-              <tr key={k}><td className="mono">{k}</td><td><b>{s.title}</b><div className="small muted">{s.notes}</div>{s.requested_start && <div className="small">Requested start to enter on the machine page: <span className="mono">{fmtTs(s.requested_start)}</span></div>}</td><td className="mono"><Link to={`/machines/${s.machine_id}`}>{s.machine_id}</Link></td><td className="small">{fmtTs(s.sim_clock)}</td>
-                <td><button className="primary" disabled={!isAdmin} onClick={() => call(`/api/demo/scenario/${k}`, undefined, `Scenario ${k} loaded - open ${s.machine_id} and start the workflow`)}>Load</button></td></tr>))}</tbody>
-          </table>
-          <div className="small muted" style={{ marginTop: 6 }}>Inputs stay changeable: pick another machine, clock or requested start and the outcome is recomputed live.</div>
-        </div>
-        <div className="panel">
-          <h2>Simulation clock</h2>
-          <div className="row">
-            <input type="datetime-local" value={clock} onChange={(e) => setClock(e.target.value)} />
-            <button className="primary" disabled={!isAdmin} onClick={() => call("/api/demo/clock", { sim_clock: `${clock}:00+05:30` }, "Clock moved; fleet rescan started")}>Set (IST)</button>
-            <button disabled={!isAdmin} onClick={() => { setClock("2026-11-14T08:00"); call("/api/demo/clock", { sim_clock: "2026-11-14T08:00:00+05:30" }, "Clock reset to default now"); }}>Default now</button>
+      <PageHead title="Failure Lab" sub="Admin-only demo controls. Active conditions always show in the red banner, so a failure is never mistaken for normal behaviour." />
+      <Notice tone="warn" icon={Lock} show={!isAdmin}>Switch the demo role to <b>Admin</b> (top-right menu) to use these controls — the server rejects other roles.</Notice>
+      <Swap k={st ? "d" : "l"}>
+        {!st ? <PageSkeleton rows={6} /> : (
+          <div>
+            <div className="grid g2">
+              <div className="panel tight">
+                <CardHead title="Replay scenarios" icon={Play} trailing={<span className="small muted">Presets move clock and chaos only — results are computed live</span>} />
+                <table>
+                  <tbody>{Object.entries(st.scenarios).map(([k, s]: any) => (
+                    <tr key={k}>
+                      <td style={{ width: 36 }}><span className="icon-chip" style={{ fontWeight: 700, fontSize: 12 }}>{k}</span></td>
+                      <td><b style={{ fontWeight: 600 }}>{s.title}</b><div className="small muted">{s.notes}</div>
+                        <div className="small" style={{ marginTop: 2 }}><Link className="id" to={`/machines/${s.machine_id}`}>{s.machine_id}</Link> · {fmtTs(s.sim_clock)}{s.requested_start && <> · requested start <span className="tnum">{fmtTs(s.requested_start)}</span></>}</div></td>
+                      <td style={{ width: 90 }}><button className="primary" disabled={!isAdmin || busy === `sc${k}`} onClick={() => call(`sc${k}`, `/api/demo/scenario/${k}`, undefined, `Scenario ${k} loaded`, `Open ${s.machine_id} and start the workflow`)}>Load</button></td>
+                    </tr>))}</tbody>
+                </table>
+              </div>
+              <div className="panel">
+                <CardHead title="Simulation clock" icon={Clock} />
+                <div className="row">
+                  <input type="datetime-local" value={clock} onChange={(e) => setClock(e.target.value)} aria-label="Simulation clock" />
+                  <button className="primary" disabled={!isAdmin || busy === "clock"} onClick={() => call("clock", "/api/demo/clock", { sim_clock: `${clock}:00+05:30` }, "Clock moved", "Fleet rescan started")}>Set IST</button>
+                  <button disabled={!isAdmin} onClick={() => { setClock("2026-11-14T08:00"); call("clock", "/api/demo/clock", { sim_clock: "2026-11-14T08:00:00+05:30" }, "Clock reset to default now"); }}>Default now</button>
+                </div>
+                <div className="small muted" style={{ marginTop: 6 }}>Now: <Swap k={st.sim_clock} inline>{fmtTs(st.sim_clock)}</Swap>. Drives Historian visibility, SOP 12-month validity, weekend Plant 2 link and schedules.</div>
+                <div className="sep" />
+                <CardHead title="Plant 2 cloud link" icon={CloudOff} color="var(--orange)" />
+                <Segmented label="Plant 2 cloud link" value={st.chaos?.plant2_cloud ?? "online"} onChange={(m: string) => isAdmin && call("p2", "/api/demo/chaos", { plant2_cloud: m }, `Plant 2 link ${m}`)}
+                  options={[["online", "Online"], ["offline", "Offline"], ["weekend", "Weekend only"]]} />
+                <div className="sep" />
+                <CardHead title="App-level faults" icon={AlertOctagon} color="var(--red)" />
+                <div className="row">{faultBtn("ml_down", "ML adapter", Waves)}{faultBtn("rag_down", "RAG adapter", Database)}</div>
+                <div className="sep" />
+                <button className="danger" disabled={!isAdmin} onClick={resetAll}><RotateCcw size={14} /> Reset everything…</button>
+              </div>
+            </div>
+            <div className="grid g2" style={{ marginTop: 16 }}>
+              <div className="panel">
+                <CardHead title="Mock API chaos" icon={ServerCrash} color="var(--red)" />
+                <div className="grid g2" style={{ gap: 12 }}>
+                  <label className="small muted">Timeout rate · hangs 8 s then 504<input type="number" step="0.05" min={0} max={1} value={chaos.timeout_rate} onChange={(e) => setChaos({ ...chaos, timeout_rate: Number(e.target.value) })} style={{ display: "block", width: "100%", marginTop: 4 }} /></label>
+                  <label className="small muted">Error rate · HTTP 500<input type="number" step="0.05" min={0} max={1} value={chaos.error_rate} onChange={(e) => setChaos({ ...chaos, error_rate: Number(e.target.value) })} style={{ display: "block", width: "100%", marginTop: 4 }} /></label>
+                  <label className="small muted">Artificial latency (ms)<input type="number" step="100" min={0} max={10000} value={chaos.latency_ms} onChange={(e) => setChaos({ ...chaos, latency_ms: Number(e.target.value) })} style={{ display: "block", width: "100%", marginTop: 4 }} /></label>
+                  <label className="small muted">Target services (prefixes)<input placeholder="/suppliers,/cmms" value={chaos.target_prefixes} onChange={(e) => setChaos({ ...chaos, target_prefixes: e.target.value })} style={{ display: "block", width: "100%", marginTop: 4 }} /></label>
+                  <label className="small muted">Frozen sensor feeds (machines)<input placeholder="P1-VMC-04" value={chaos.stale_feed_machines} onChange={(e) => setChaos({ ...chaos, stale_feed_machines: e.target.value })} style={{ display: "block", width: "100%", marginTop: 4 }} /></label>
+                </div>
+                <div className="row" style={{ marginTop: 14 }}>
+                  <button className="primary" disabled={!isAdmin} onClick={() => call("chaos", "/api/demo/chaos", { timeout_rate: chaos.timeout_rate, error_rate: chaos.error_rate, latency_ms: chaos.latency_ms, target_prefixes: list(chaos.target_prefixes), stale_feed_machines: list(chaos.stale_feed_machines) }, "Chaos applied")}><Snowflake size={14} /> Apply</button>
+                  <button disabled={!isAdmin} onClick={() => call("chaos", "/api/demo/chaos", { timeout_rate: 0, error_rate: 0, latency_ms: 0, target_prefixes: [], stale_feed_machines: [] }, "Chaos cleared")}>Clear</button>
+                  <button disabled={!isAdmin} onClick={() => call("chaos", "/api/demo/chaos", { error_rate: 1, target_prefixes: ["/suppliers"] }, "Supplier API down")}><Timer size={14} /> Supplier down</button>
+                  <button disabled={!isAdmin} onClick={() => call("chaos", "/api/demo/chaos", { error_rate: 1, target_prefixes: ["/cmms"] }, "CMMS down")}><ServerCrash size={14} /> CMMS down</button>
+                </div>
+                <div className="sep" />
+                <h3>Active conditions</h3>
+                <div className="row">
+                  <AnimatePresence initial={false} mode="popLayout">
+                    {st.active_conditions.length ? st.active_conditions.map((c: string) => (
+                      <motion.span key={c} layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={spring}><Badge s={c} t="bad" raw /></motion.span>
+                    )) : <motion.span key="none" className="small muted" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>None — normal operation</motion.span>}
+                  </AnimatePresence>
+                </div>
+              </div>
+              <div className="panel tight">
+                <CardHead title="Offline and deferred queue" icon={FlaskConical}
+                  trailing={<button disabled={busy === "q"} onClick={() => call("q", "/api/queue/process", undefined, "Queue processed")}><RotateCcw size={14} /> Process now</button>} />
+                <div className="small muted" style={{ padding: "0 20px 8px" }}>Poller: enterprise APIs {q?.runtime?.mock_api ?? "–"} · Plant 2 {q?.runtime?.plant2_offline ? "offline" : "online"} · last poll {fmtTs(q?.runtime?.last_poll).slice(11)}</div>
+                <table>
+                  <thead><tr><th>Queue</th><th>Workflow</th><th>Action</th><th>Status</th><th>Reason</th></tr></thead>
+                  <tbody>{(q?.items ?? []).slice().reverse().slice(0, 30).map((i: any) => (
+                    <tr key={i.queue_id}><td className="id small">{i.queue_id}</td><td className="id small"><Link to={`/workflows/${i.workflow_id}`}>{i.workflow_id}</Link></td><td className="small">{i.kind.replace(/_/g, " ").toLowerCase()} · <span className="id">{i.action_type}</span></td><td><Badge s={i.status} /></td><td className="small muted">{i.reason}</td></tr>))}</tbody>
+                </table>
+                {!(q?.items ?? []).length && <Empty icon={FlaskConical}>The queue is empty.</Empty>}
+              </div>
+            </div>
           </div>
-          <div className="small muted" style={{ marginTop: 4 }}>Current: {fmtTs(st?.sim_clock)}. The clock drives Historian visibility, SOP 12-month validity, weekend Plant 2 link and schedule context.</div>
-          <div className="sep" />
-          <h2>Plant 2 cloud link</h2>
-          <div className="row">
-            {["online", "offline", "weekend"].map((m) => <button key={m} className={st?.chaos?.plant2_cloud === m ? "primary" : ""} disabled={!isAdmin} onClick={() => call("/api/demo/chaos", { plant2_cloud: m }, `Plant 2 link: ${m}`)}>{m}</button>)}
-          </div>
-          <div className="sep" />
-          <h2>App-level faults</h2>
-          <div className="row">
-            <button className={st?.app_faults?.ml_down ? "danger" : ""} disabled={!isAdmin} onClick={() => call("/api/demo/chaos", { ml_down: !st?.app_faults?.ml_down })}>ML adapter {st?.app_faults?.ml_down ? "DOWN (click to restore)" : "up"}</button>
-            <button className={st?.app_faults?.rag_down ? "danger" : ""} disabled={!isAdmin} onClick={() => call("/api/demo/chaos", { rag_down: !st?.app_faults?.rag_down })}>RAG adapter {st?.app_faults?.rag_down ? "DOWN (click to restore)" : "up"}</button>
-          </div>
-          <div className="sep" />
-          <div className="row">
-            <button className="danger" disabled={!isAdmin} onClick={() => { if (confirm("Reset mock APIs (clock, chaos, CMMS/inventory/PR state) and clear all app workflows, approvals and trace?")) call("/api/demo/reset", undefined, "Full reset done"); }}>Reset everything</button>
-          </div>
-        </div>
-      </div>
-      <div className="grid g2" style={{ marginTop: 12 }}>
-        <div className="panel">
-          <h2>Mock API chaos</h2>
-          <div className="grid g2">
-            <label className="small">Timeout rate (0–1; hangs 8 s then 504)<input type="number" step="0.05" min={0} max={1} value={chaos.timeout_rate} onChange={(e) => setChaos({ ...chaos, timeout_rate: Number(e.target.value) })} /></label>
-            <label className="small">Error rate (0–1; HTTP 500)<input type="number" step="0.05" min={0} max={1} value={chaos.error_rate} onChange={(e) => setChaos({ ...chaos, error_rate: Number(e.target.value) })} /></label>
-            <label className="small">Artificial latency (ms)<input type="number" step="100" min={0} max={10000} value={chaos.latency_ms} onChange={(e) => setChaos({ ...chaos, latency_ms: Number(e.target.value) })} /></label>
-            <label className="small">Target services (prefixes, comma)<input placeholder="/suppliers,/cmms" value={chaos.target_prefixes} onChange={(e) => setChaos({ ...chaos, target_prefixes: e.target.value })} /></label>
-            <label className="small">Stale / frozen feed machines (comma)<input placeholder="P1-VMC-04" value={chaos.stale_feed_machines} onChange={(e) => setChaos({ ...chaos, stale_feed_machines: e.target.value })} /></label>
-          </div>
-          <div className="row" style={{ marginTop: 8 }}>
-            <button className="primary" disabled={!isAdmin} onClick={() => call("/api/demo/chaos", { timeout_rate: chaos.timeout_rate, error_rate: chaos.error_rate, latency_ms: chaos.latency_ms, target_prefixes: list(chaos.target_prefixes), stale_feed_machines: list(chaos.stale_feed_machines) }, "Chaos applied")}>Apply chaos</button>
-            <button disabled={!isAdmin} onClick={() => call("/api/demo/chaos", { timeout_rate: 0, error_rate: 0, latency_ms: 0, target_prefixes: [], stale_feed_machines: [] }, "Chaos cleared")}>Clear chaos</button>
-            <button disabled={!isAdmin} onClick={() => call("/api/demo/chaos", { error_rate: 1, target_prefixes: ["/suppliers"] }, "Supplier API down")}>Supplier API down</button>
-            <button disabled={!isAdmin} onClick={() => call("/api/demo/chaos", { error_rate: 1, target_prefixes: ["/cmms"] }, "CMMS down")}>CMMS down</button>
-          </div>
-          <div className="sep" />
-          <h3>Active conditions</h3>
-          {st?.active_conditions?.length ? st.active_conditions.map((c: string) => <div key={c}><Badge s={c} t="bad" /></div>) : <span className="small muted">none — normal operation</span>}
-        </div>
-        <div className="panel">
-          <div className="phead"><h2>Offline / deferred queue</h2><button onClick={() => call("/api/queue/process", undefined, "Queue processed")}>Process now</button></div>
-          <div className="small muted">Poller: mock API {q?.runtime?.mock_api} · Plant 2 offline {String(q?.runtime?.plant2_offline)} · last poll {fmtTs(q?.runtime?.last_poll)}</div>
-          <table style={{ marginTop: 6 }}>
-            <thead><tr><th>Queue</th><th>Workflow</th><th>Kind / action</th><th>Status</th><th>Reason</th></tr></thead>
-            <tbody>{(q?.items ?? []).slice().reverse().slice(0, 30).map((i: any) => (
-              <tr key={i.queue_id}><td className="mono small">{i.queue_id}</td><td className="mono small"><Link to={`/workflows/${i.workflow_id}`}>{i.workflow_id}</Link></td><td className="small">{i.kind} · {i.action_type}</td><td><Badge s={i.status} /></td><td className="small">{i.reason}</td></tr>))}</tbody>
-          </table>
-        </div>
-      </div>
+        )}
+      </Swap>
     </>
   );
 }

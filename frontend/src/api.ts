@@ -94,5 +94,11 @@ export function useApi<T = any>(path: string | null, pollMs = 0) {
 }
 
 export const inr = (n: number | null | undefined) => (n === null || n === undefined ? "–" : "₹" + Math.round(n).toLocaleString("en-IN"));
-export const fmtTs = (s?: string | null) => (s ? s.replace("T", " ").slice(0, 16) : "–");
+export const inrShort = (n: number | null | undefined) => {
+  if (n === null || n === undefined) return "–";
+  if (Math.abs(n) >= 1e7) return `₹${(n / 1e7).toFixed(2)} Cr`;
+  if (Math.abs(n) >= 1e5) return `₹${(n / 1e5).toFixed(2)} L`;
+  return "₹" + Math.round(n).toLocaleString("en-IN");
+};
+export const fmtTs =(s?: string | null) => (s ? s.replace("T", " ").slice(0, 16) : "–");
 export const pct = (x?: number | null) => (x === null || x === undefined ? "–" : `${Math.round(x * 100)}%`);
