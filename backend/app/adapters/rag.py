@@ -1,4 +1,4 @@
-"""Diagnosis / RAG adapter (R3 - Nisha owns the real retrieval + diagnosis).
+"""Diagnosis / RAG adapter (R3 - Muhammed owns the real retrieval + diagnosis).
 
 Contract (docs/04): {machine_id, machine_model, failure_mode, confidence,
 explanation, recommended_action, required_parts, sop{doc_id,version,status,
@@ -324,6 +324,9 @@ def get_diagnosis_adapter() -> DiagnosisAdapter:
     the STUB is used and the fallback is visible in health / workflow state."""
     if _OVERRIDE is not None:
         return _OVERRIDE
+    from .. import curveball
+    if not curveball.enabled():
+        return StubKeywordDiagnosis()  # R3's filter has the curveball rules built in; OFF compares against R4 rules only
     mode = os.environ.get("RAG_ADAPTER", "r3")
     if mode == "http" and os.environ.get("RAG_SERVICE_URL"):
         return HttpDiagnosisAdapter(os.environ["RAG_SERVICE_URL"])

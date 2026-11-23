@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import os
 import sys
 import threading
@@ -184,7 +185,10 @@ def answer(question: str, model: str, sim_now: pd.Timestamp) -> dict[str, Any]:
     _load()
     if not _STATE["loaded"]:
         raise RAGUnavailable(f"R3 RAG not loaded: {_STATE['error']}")
-    a = _STATE["mods"]["answer_question"](question, model, _as_of(sim_now))
+    # Adapter input normalisation: R3's tokenizer keeps '?' / '!' attached to words ("pump?" != "pump"),
+    # which turned questions ending in '?' into NO_RESULT. Reported to R3; stripped here.
+    clean = re.sub(r"[?!\"'`]+", " ", question).strip()
+    a = _STATE["mods"]["answer_question"](clean, model, _as_of(sim_now))
     status = a.status.value if hasattr(a.status, "value") else str(a.status)
     cites = []
     for c in a.citations:

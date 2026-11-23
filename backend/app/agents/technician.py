@@ -49,8 +49,9 @@ def ask(machine_id: str, question: str, simple: bool = True, language: str = "en
         return {"session_id": sid, "answer_type": "UNAVAILABLE", "answer": "Plant 2 is in edge mode and cached SOP knowledge is disabled. Please contact the supervisor.",
                 "sources": [], "notes": notes}
 
+    from .. import curveball
     from ..adapters import r3_rag
-    if r3_rag.enabled():
+    if r3_rag.enabled() and curveball.enabled():
         return _ask_r3(sid, machine_id, model, question, now, base, notes)
 
     terms = [w for w in re.findall(r"[a-z0-9\-]+", question.lower()) if w not in STOP and len(w) > 2]

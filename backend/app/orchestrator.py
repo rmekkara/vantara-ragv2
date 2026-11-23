@@ -20,7 +20,7 @@ from typing import Any, Callable
 
 import pandas as pd
 
-from . import action_layer, approvals, db, faults, sensors, trace
+from . import action_layer, approvals, curveball, db, faults, sensors, trace
 from .adapters.enterprise import admin, historian
 from .adapters.enterprise.base import ApiError, DependencyError
 from .adapters.ml import MLUnavailable, get_ml_adapter
@@ -115,7 +115,7 @@ def n_data_quality(s: dict[str, Any]) -> Step:
     st = db.get_settings()
     start = (now - pd.Timedelta(days=18)).isoformat()
     t0 = time.perf_counter()
-    res = historian.readings(s["machine"]["machine_id"], start=start, end=now.isoformat(), limit=5000)
+    res = historian.readings(s["machine"]["machine_id"], start=start, end=now.isoformat(), limit=5000, allow_edge=curveball.enabled())
     df, norm = sensors.normalize(res["readings"])
     q = sensors.quality(df, now, float(st["stale_feed_hours"]), 18 * 24)
     q.update({"source": res["source"], "degraded": res["degraded"], "degraded_reason": res.get("degraded_reason"), **norm})
@@ -190,7 +190,7 @@ def _defer_cloud_step(s: dict[str, Any], stage: str, reason: str) -> Step:
 
 def n_diagnosis(s: dict[str, Any]) -> Step:
     now = _sim(s)
-    if s["machine"]["machine_id"].startswith("P2") and action_layer.plant2_offline():
+    if curveball.enabled() and s["machine"]["machine_id"].startswith("P2") and action_layer.plant2_offline():
         return _defer_cloud_step(s, "DIAGNOSIS", "Plant 2 cloud link down: cloud diagnosis deferred")
     t0 = time.perf_counter()
     try:

@@ -204,6 +204,35 @@ def test_stub_fallback_still_works(app_env):
         set_diagnosis_adapter(None)
 
 
+def test_curveball_toggle_off_restores_pre_curveball_behaviour(app_env):
+    from app.agents import technician
+    try:
+        db.update_settings({"curveball_enabled": False})
+        # 12-month rule off: the expired SOP-IMM-002 v2.0 is used again
+        s = run("P2-IMM-01")
+        assert s["safety"]["decision"] != "NO_VALID_SOP" and s["status"] != "ESCALATED"
+        assert s["diagnosis"]["is_stub"]  # R3 has the rules built in, so OFF uses the R4 stub
+        # refusal off
+        assert technician.ask("P1-VMC-04", "How do I replace the servo drive inside the cabinet?")["answer_type"] != "REFUSED"
+        # edge fallback off: Plant 2 outage is no longer handled
+        set_chaos(app_env, {"plant2_cloud": "offline"})
+        set_clock(app_env, "2026-10-16T06:00:00+05:30")
+        s2 = run("P2-VMC-02")
+        assert s2["status"] == "HELD_DEPENDENCY" and not s2["edge_mode"]
+    finally:
+        db.update_settings({"curveball_enabled": True})
+        set_chaos(app_env, {"plant2_cloud": "online"})
+    # back ON: rules enforced again
+    set_clock(app_env, "2026-11-14T08:00:00+05:30")
+    assert run("P2-IMM-01")["safety"]["decision"] == "NO_VALID_SOP"
+
+
+def test_r3_question_punctuation_normalised(app_env):
+    from app.agents import technician
+    r = technician.ask("P2-IMM-01", "How do I replace the hydraulic pump?")
+    assert r["answer_type"] == "NO_VALID_SOP"
+
+
 def test_technician_assistant_guardrails(app_env):
     from app.agents import technician
     set_clock(app_env, "2026-11-14T08:00:00+05:30")

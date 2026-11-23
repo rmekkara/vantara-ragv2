@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertOctagon, Clock, CloudOff, Database, FlaskConical, Lock, Play, RotateCcw, ServerCrash, Snowflake, Timer, Trash2, Waves } from "lucide-react";
+import { AlertOctagon, Clock, CloudOff, Database, FlaskConical, Lock, Play, RotateCcw, ServerCrash, ShieldAlert, Snowflake, Timer, Trash2, Waves } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, fmtTs, useApi, useIdentity } from "../api";
@@ -54,6 +54,20 @@ export default function DemoLab() {
       <Swap k={st ? "d" : "l"}>
         {!st ? <PageSkeleton rows={6} /> : (
           <div>
+            <div className="panel" style={{ marginBottom: 16 }}>
+              <CardHead title="Curveball rules" icon={ShieldAlert} color={st.curveball === "OFF" ? "var(--red)" : "var(--green)"}
+                trailing={<Segmented label="Curveball rules" value={st.curveball ?? "ON"}
+                  onChange={(v: string) => isAdmin && call("cb", "/api/demo/curveball", { enabled: v === "ON" }, `Curveball rules ${v}`, v === "OFF" ? "Pre-curveball baseline — for comparison only" : "All curveball rules enforced")}
+                  options={[["ON", "On · enforced"], ["OFF", "Off · baseline"]]} />} />
+              <div className="grid g3" style={{ gap: 8 }}>
+                {(st.curveball_rules ?? []).map((r: string) => (
+                  <div key={r} className="check"><Badge s={st.curveball === "OFF" ? "Off" : "On"} t={st.curveball === "OFF" ? "bad" : "ok"} raw /> {r}</div>
+                ))}
+              </div>
+              <div className="small muted" style={{ marginTop: 8 }}>
+                Off reproduces the build before the case-brief curveball so the same test cases can be run both ways. R3's retrieval has these rules built in, so Off also switches diagnosis and the Technician Assistant to the R4 stub. Every change is audited; Off shows in the red banner.
+              </div>
+            </div>
             <div className="grid g2">
               <div className="panel tight">
                 <CardHead title="Replay scenarios" icon={Play} trailing={<span className="small muted">Presets move clock and chaos only — results are computed live</span>} />

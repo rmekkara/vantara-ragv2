@@ -6,7 +6,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from .. import db, documents, faults, fleet, metrics, runtime, trace
+from .. import curveball, db, documents, faults, fleet, metrics, runtime, trace
 from ..adapters.enterprise import admin
 from ..adapters.enterprise.base import ApiError, DependencyError
 from ..config import SETTING_DESCRIPTIONS
@@ -39,6 +39,10 @@ SCENARIOS = {
 def _admin(ident: dict) -> None:
     if ident["role"] != "Admin":
         raise HTTPException(403, "Demo / Failure Lab controls require the Admin demo role")
+
+
+class CurveballIn(BaseModel):
+    enabled: bool
 
 
 class ClockIn(BaseModel):
@@ -77,8 +81,11 @@ def demo_state() -> dict[str, Any]:
         active.append(f"Plant 2 cloud {chaos['plant2_cloud']}")
     f = faults.get()
     active += [k.replace("_", " ").upper() for k, v in f.items() if v]
+    cb = curveball.enabled()
+    if not cb:
+        active.append("CURVEBALL RULES OFF (pre-curveball baseline)")
     return {"sim_clock": clock, "chaos": chaos, "app_faults": f, "active_conditions": active, "scenarios": SCENARIOS, "error": err,
-            "runtime": runtime.state()}
+            "runtime": runtime.state(), "curveball": "ON" if cb else "OFF", "curveball_rules": curveball.RULES}
 
 
 @router.post("/demo/clock")
@@ -107,6 +114,18 @@ def set_chaos(body: ChaosIn, ident: dict = Depends(demo_identity)) -> dict[str, 
                  input_summary={**payload, **f})
     runtime.poll_once()
     return {"chaos": chaos, "app_faults": f}
+
+
+@router.post("/demo/curveball")
+def set_curveball(body: CurveballIn, ident: dict = Depends(demo_identity)) -> dict[str, Any]:
+    """Admin-only comparison switch for the case-brief curveball rules. Audited."""
+    _admin(ident)
+    db.update_settings({"curveball_enabled": body.enabled})
+    trace.record(component="DemoLab", event="curveball_toggled", actor=ident["user"], decision="ON" if body.enabled else "OFF",
+                 status="OK" if body.enabled else "DEGRADED", input_summary={"curveball_enabled": body.enabled, "rules": curveball.RULES})
+    fleet.clear()
+    fleet.scan_async()
+    return {"curveball": "ON" if body.enabled else "OFF", "rules": curveball.RULES}
 
 
 @router.post("/demo/reset")

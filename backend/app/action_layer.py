@@ -22,7 +22,7 @@ from typing import Any, Callable, Literal, Optional
 import pandas as pd
 from pydantic import BaseModel, Field, ValidationError
 
-from . import approvals, db, documents, trace
+from . import approvals, curveball, db, documents, trace
 from .adapters.enterprise import admin, cmms, inventory, planning, procurement
 from .adapters.enterprise.base import ApiError, DependencyError
 from .rules import sop as sop_rule
@@ -307,7 +307,7 @@ def execute(wf: dict[str, Any], action_type: str, payload: dict[str, Any], logic
         return ActionResult(status="BLOCKED", action_type=action_type, idempotency_key=key, error=err)
     approval = approvals.get(approval_id) if approval_id else None
 
-    if wf["machine"]["machine_id"].startswith("P2") and plant2_offline():
+    if curveball.enabled() and wf["machine"]["machine_id"].startswith("P2") and plant2_offline():
         reason = "Plant 2 cloud link down - cloud-dependent action deferred"
         qid = _enqueue(wf, action_type, key, payload, reason, approval_id)
         _upsert(key, wf["workflow_id"], action_type, "QUEUED", payload, error=reason, approval_id=approval_id)

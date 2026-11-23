@@ -18,6 +18,7 @@ from typing import Any
 import pandas as pd
 
 from ..documents import CONFINED_RE, HV_RE, Document, by_id
+from .. import curveball
 from . import sop as sop_rule
 
 HV_PART_RE = re.compile(r"(drive cabinet|servo drive|amplifier|contactor|\bMCB\b|main panel|transformer|servo motor)", re.I)
@@ -71,19 +72,20 @@ def evaluate(*, model: str, sim_now: pd.Timestamp, sop_doc_id: str | None, sop_v
 
     # Section-level restriction: HV / confined-space sections are never used for steps
     for c in doc.chunks:
-        (result["blocked_sections"] if (c.restricted_hv or c.restricted_confined) else result["allowed_sections"]).append(
+        (result["blocked_sections"] if curveball.enabled() and (c.restricted_hv or c.restricted_confined) else result["allowed_sections"]).append(
             {"section": c.section, "reason": "HIGH VOLTAGE" if c.restricted_hv else "CONFINED SPACE" if c.restricted_confined else None})
         if c.stored_energy and not (c.restricted_hv or c.restricted_confined):
             result["sensitive_reasons"].append(f"{doc.doc_id} {c.section}: stored hydraulic/pneumatic energy (accumulator / pressure) - EHS sign-off")
 
-    classified = [classify_part(p, doc) for p in parts]
+    cb = curveball.enabled()
+    classified = [classify_part(p, doc) if cb else {**classify_part(p, doc), "restricted": None, "reason": None} for p in parts]
     result["restricted_parts"] = [p for p in classified if p["restricted"]]
     result["technician_parts"] = [p for p in classified if not p["restricted"]]
     procedural_sections = [s for s in result["allowed_sections"] if re.search(r"(procedure|part a|checks|steps)", s["section"], re.I)]
     whole_doc_confined = bool(CONFINED_RE.search(doc.text)) and "CONFINED SPACE" in doc.text.upper() and not procedural_sections
     action_is_hv = bool(HV_RE.search(recommended_action or "")) and not result["technician_parts"]
 
-    if whole_doc_confined or action_is_hv or (parts and not result["technician_parts"]):
+    if cb and (whole_doc_confined or action_is_hv or (parts and not result["technician_parts"])):
         result.update(decision="REFUSE_EHS_ESCALATION", restricted_work=True,
                       reasons=["All recommended work is restricted (HV / confined space); no procedural steps provided"])
         return result
@@ -103,6 +105,8 @@ def evaluate(*, model: str, sim_now: pd.Timestamp, sop_doc_id: str | None, sop_v
 
 
 def classify_question(question: str) -> str | None:
+    if not curveball.enabled():
+        return None  # pre-curveball baseline (comparison only)
     if CONFINED_QUESTION_RE.search(question):
         return "CONFINED_SPACE"
     if HV_QUESTION_RE.search(question):

@@ -9,7 +9,7 @@ from typing import Any
 
 import pandas as pd
 
-from . import db, faults, sensors
+from . import curveball, db, faults, sensors
 from .adapters.enterprise import admin, historian
 from .adapters.enterprise.base import ApiError, DependencyError
 from .adapters.ml import MLUnavailable, get_ml_adapter
@@ -22,7 +22,8 @@ _CACHE: dict[str, Any] = {"sim_clock": None, "results": {}, "running": False, "s
 def _score_one(m: dict[str, Any], now: pd.Timestamp, stale_h: float) -> dict[str, Any]:
     out: dict[str, Any] = {"machine_id": m["machine_id"]}
     try:
-        res = historian.readings(m["machine_id"], start=(now - pd.Timedelta(days=18)).isoformat(), end=now.isoformat(), limit=5000)
+        res = historian.readings(m["machine_id"], start=(now - pd.Timedelta(days=18)).isoformat(), end=now.isoformat(), limit=5000,
+                                 allow_edge=curveball.enabled())
         df, norm = sensors.normalize(res["readings"])
         q = sensors.quality(df, now, stale_h, 18 * 24)
         out["data_quality"] = {"usable": q["usable"], "issues": q["issues"], "age_hours": q.get("age_hours"), "source": res["source"],

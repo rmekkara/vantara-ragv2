@@ -13,6 +13,7 @@ from typing import Any
 
 import pandas as pd
 
+from .. import curveball
 from ..documents import Document, load, model_matches
 
 SOP_VALIDITY_MONTHS = 12  # policy constant, not UI-tunable
@@ -42,6 +43,8 @@ def check(doc: Document, model: str, sim_now: pd.Timestamp, docs: list[Document]
             detail = f"approved {doc.approval_date}; valid until {limit.date()} vs sim clock {sim_now.date()}"
         except (ValueError, TypeError):
             detail = f"unparseable approval date {doc.approval_date!r}"
+    if not curveball.enabled() and approved:
+        within, detail = True, f"12-month rule OFF (curveball disabled) - {detail}"
     checks.append({"check": "approved_within_12_months", "pass": within, "detail": detail})
 
     mm = model_matches(doc, model)
