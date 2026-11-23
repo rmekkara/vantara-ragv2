@@ -100,6 +100,31 @@ All numbers use `font-variant-numeric: tabular-nums`.
 | `--t-footnote` | 12 / 16 / 400 | Meta lines |
 | `--t-caption` | 11 / 13 / 500 / +0.02em | Table headers, chip labels (sentence case, not uppercase) |
 
+### 3a. Corners and glass material (revision 2)
+
+**Square corners everywhere.** Product decision: no rounded edges. All `--radius-*` tokens are `0`, and a global
+`border-radius: 0 !important` rule also squares inline radii (charts, component styles). The logo tile, its stroke ends
+and the favicon are square too. Values in the radius table below are superseded.
+
+**Glass material.** Translucency only reads as glass when something sits behind it, so the window has an ambient layer:
+four large *flat-colour* fields (blue, teal, indigo, a small amber accent) softened with `filter: blur(110px)`, fixed
+behind the app. No CSS gradient functions are used, but the result does look like soft colour washes; this softens the
+original "no gradients" rule for the backdrop only, at the product owner's request for an Apple glass look.
+
+| Token | Light | Dark | Usage |
+|---|---|---|---|
+| `--glass` | rgba(255,255,255,.56) | rgba(36,36,40,.50) | Cards, KPI tiles, notices |
+| `--glass-strong` | rgba(255,255,255,.80) | rgba(36,36,40,.78) | Popovers, dialogs, toasts, inputs, sticky table headers, segmented thumb |
+| `--glass-blur` | saturate(180%) blur(28px) | same | Card backdrop; overlays use blur(40px) |
+| `--glass-rim` | inset 0 1px 0 white .9 + inset 0.5px white .5 | white .16 / .08 | Specular top edge + inner rim light |
+| `--glass-edge` | 0 0 0 .5px black .08 | black .6 | Outer hairline separating glass from glass |
+| `--glass-float` | 0 12px 32px rgba(17,24,39,.08) | rgba(0,0,0,.45) | Lift off the backdrop |
+
+Sidebar and toolbar materials are lighter (≈ .55–.60 alpha) so the ambient colour shows through, with a rim highlight.
+**Reduce transparency** (`prefers-reduced-transparency`) swaps every glass token for the opaque surface and hides the
+ambient layer. Deliberately not added: noise/grain, animated backdrop, refraction/distortion effects — they cost
+performance and legibility without making the material more recognisable.
+
 ### Spacing, radius, elevation
 
 | Token | Value | Usage |

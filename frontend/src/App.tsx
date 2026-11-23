@@ -157,6 +157,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <ToastProvider>
         <ConfirmProvider>
+          <div className="ambient" aria-hidden="true"><span className="a1" /><span className="a2" /><span className="a3" /><span className="a4" /></div>
           <div className="shell">
             <Sidebar pending={pend?.length ?? 0} />
             <div className="main">
