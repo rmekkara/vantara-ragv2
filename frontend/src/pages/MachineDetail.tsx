@@ -23,8 +23,8 @@ function SensorChart({ rows, k, label, unit, color, icon: Icon, step }: { rows: 
       <ResponsiveContainer width="100%" height={140}>
         <AreaChart data={rows} margin={{ top: 4, right: 4, bottom: 0, left: -18 }}>
           <CartesianGrid stroke="rgba(128,128,128,0.14)" vertical={false} />
-          <XAxis dataKey="t" tick={{ fontSize: 10, fill: "#8E8E93" }} tickLine={false} axisLine={false} minTickGap={48} />
-          <YAxis tick={{ fontSize: 10, fill: "#8E8E93" }} tickLine={false} axisLine={false} domain={["auto", "auto"]} width={44} />
+          <XAxis dataKey="t" tick={{ fontSize: 11, fill: "#76767C" }} tickLine={false} axisLine={false} minTickGap={48} />
+          <YAxis tick={{ fontSize: 11, fill: "#76767C" }} tickLine={false} axisLine={false} domain={["auto", "auto"]} width={44} />
           <Tooltip contentStyle={{ fontSize: 12, borderRadius: 10, border: "none", boxShadow: "0 8px 24px rgba(0,0,0,.15)", background: "var(--surface)", color: "var(--label)" }} />
           <Area type={step ? "stepAfter" : "monotone"} dataKey={k} stroke={color} strokeWidth={1.75} fill={color} fillOpacity={0.08} dot={false}
             isAnimationActive={anim} animationDuration={600} animationEasing="ease-out" />

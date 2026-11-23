@@ -7,7 +7,8 @@ import MachinePicker from "../components/MachinePicker";
 import { Swap } from "../components/motion";
 import { Badge, CardHead, Empty, Err, PageHead, PageSkeleton } from "../components/ui";
 
-const COLORS: Record<string, string> = { "P1-CRITICAL": "#FF453A", "P2-HIGH": "#FF9F0A", "P3-NORMAL": "#8E8E93", NO_LOAD: "#30D158" };
+// Accessible fills: white text >= 4.5:1 on every cell
+const COLORS: Record<string, string> = { "P1-CRITICAL": "#B3261E", "P2-HIGH": "#A34A00", "P3-NORMAL": "#5E5E63", NO_LOAD: "#1E7A35" };
 
 export default function Planning() {
   const [sp, setSp] = useSearchParams();
@@ -34,7 +35,7 @@ export default function Planning() {
                 {data.schedule.map((s: any, i: number) => {
                   const past = new Date(s.shift_start).getTime() < now;
                   return <div key={s.shift_start} className="sched-cell" title={`${fmtTs(s.shift_start)} · shift ${s.shift} · ${s.order_priority} · ${s.customer || "-"} · qty ${s.planned_qty}`}
-                    style={{ background: COLORS[s.order_priority] ?? "#8E8E93", opacity: past ? 0.3 : 1, animationDelay: `${Math.min(i, 30) * 12}ms` }}>{s.shift_start.slice(8, 10)}{s.shift}</div>;
+                    style={past ? { background: "var(--fill-hover)", color: "var(--label-2)", animationDelay: `${Math.min(i, 30) * 12}ms` } : { background: COLORS[s.order_priority] ?? "#5E5E63", animationDelay: `${Math.min(i, 30) * 12}ms` }}>{s.shift_start.slice(8, 10)}{s.shift}</div>;
                 })}
               </div>
               <div className="sep" />
