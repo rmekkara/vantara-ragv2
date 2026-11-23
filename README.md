@@ -1,0 +1,148 @@
+# Vantara Predictive Maintenance Operations — G4 FDE Capstone
+
+Operator-facing predictive-maintenance workflow product for the fictional client **Vantara Components**:
+
+> sensor warning → ML risk → grounded diagnosis → safety check → work order → production-aware window → spares → procurement → human approval → controlled enterprise action → complete audit trace.
+
+Advisory only. There is **no machine / PLC / SCADA control** anywhere in this code. Every enterprise write goes through one controlled **Action Layer**.
+
+Team: R1 Nazli (FDE Lead) · R2 Rajeev (Architect, ML) · R3 Nisha (Data & RAG) · R4 Eusuff (Agent Engineer / Integrator) · R5 Muhammed (Platform & Trust).
+
+---
+
+## Quick start (local, ~5 minutes)
+
+Prerequisites: Python 3.11+, Node 18+.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\pip install -r backend\requirements.txt
+cd frontend; npm install; cd ..
+copy .env.example .env      # then set MOCK_API_KEY and API_KEY (instructor key is in provided/README.md)
+python scripts\eval_ml_baseline.py   # writes backend/eval/ml_baseline_eval.json (honest back-test)
+.\scripts\start_all.ps1              # mock API :8000, backend :8100, app :5173
+python scripts\health_check.py
+```
+
+macOS / Linux: `python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt`, then `scripts/start_all.sh`.
+
+Open **http://localhost:5173**. Swagger: mock APIs http://localhost:8000/docs, backend http://localhost:8100/docs.
+Optional containers: `docker compose up --build`.
+
+Reset / seed for a demo: `python scripts/reset_demo.py` (full reset) or `python scripts/reset_demo.py A` (reset + load scenario A).
+
+Tests (start the instructor mock API themselves on port 8765):
+
+```powershell
+.\.venv\Scripts\python -m pytest tests -q
+```
+
+---
+
+## Repository
+
+```
+provided/          instructor data pack + mock API, UNMODIFIED (mock_api/, data/, Dockerfile, README.md)
+backend/app/
+  config.py        env (.env) + runtime-tunable assumptions (thresholds, retries, notice targets)
+  db.py            SQLite: workflows, workflow_events, approvals, action_records (idempotency), offline_queue, app_settings
+  trace.py         trace/audit events + structured JSON logs (secrets scrubbed)
+  adapters/
+    enterprise/    typed mock-API adapters: historian (+P2 edge fallback), cmms, planning, inventory, suppliers, procurement, admin
+                   base.py: auth header, timeouts, 1s/2s/4s read retries, error translation (DependencyError / ApiError)
+    ml.py          ML adapter contract (R2) + STUB baseline z-score scorer
+    rag.py         Diagnosis/RAG adapter contract (R3) + STUB keyword retrieval diagnosis
+  documents.py     STUB document index (pypdf text, section chunks, HV/confined flags, injection-line stripping)
+  sensors.py       minimal unit normalisation + data-quality checks (STUB for R3's pipeline)
+  rules/           deterministic rules: sop.py (eligibility), safety.py (gate, HV/confined), thresholds.py (confidence, PR limit), policy.py (roles, gates, control matrix)
+  agents/          diagnosis, work_order, scheduling, spares, procurement, technician (read + draft only)
+  approvals.py     human approval engine (backend role enforcement, expiry)
+  action_layer.py  ONLY write path: schema, approval/role/SOP re-validation, idempotency, reconcile, confirm, queue
+  orchestrator.py  explicit deterministic state graph, one state per maintenance event, max-step cap
+  offline_queue.py Plant 2 / dependency-outage queue: revalidate, dedupe, replay, resume
+  runtime.py       background workflow execution + poller (P2 link changes, queue replay)
+  fleet.py         fleet ML scan at the current simulation clock
+  api/             FastAPI routes (see below)
+frontend/          React + TypeScript + Vite, 13 pages
+tests/             unit, guardrail, integration (against the real mock API)
+scripts/           start_all, reset_demo, health_check, eval_ml_baseline, demo_cli
+docs/              implementation package specs (source priority, architecture, contracts, guardrails...)
+```
+
+Frontend routes: Operations Overview · Machines · Machine detail · Active Workflows · Workflow detail (timeline, diagnosis & evidence, safety gate, work order, planning, spares & procurement, approvals, actions & queue) · Maintenance Planning · Work Orders · Spares & Inventory · Procurement · Approvals · Technician Assistant · Observability · Audit Trail · Demo / Failure Lab · Settings / Integrations.
+
+Backend API: `/api/dashboard`, `/api/machines[/{id}[/sensors]]`, `/api/workflows[/{id}[/events|/resume|/cancel]]`, `/api/approvals[/{id}/decision]`, `/api/work-orders`, `/api/planning/{machine}`, `/api/spares/{machine}`, `/api/procurement`, `/api/technician/ask`, `/api/observability/summary`, `/api/audit`, `/api/integrations/health`, `/api/demo/{state,reset,clock,chaos,scenario/{key}}`, `/api/settings`, `/api/queue`.
+
+---
+
+## Workflow graph (same graph for happy and exception paths)
+
+```
+LOAD_CONTEXT → DATA_QUALITY ─(stale/frozen)→ FAILED_SAFE
+             → ML_SCORE ─(ML down)→ FAILED_SAFE
+             → RISK_GATE ─(not actionable)→ MONITORING_ONLY
+                         ─(Plant 2 offline)→ local alert + QUEUED_OFFLINE (diagnosis deferred)
+             → DIAGNOSIS ─(RAG down)→ HELD_DEPENDENCY
+             → CONFIDENCE_GATE  ≥0.80 continue · 0.60–0.79 Maintenance Manager review · <0.60 ESCALATED
+             → SAFETY_GATE  PASS · HUMAN_SAFETY_APPROVAL (EHS) · REFUSE_EHS_ESCALATION → SAFETY_BLOCKED · NO_VALID_SOP → ESCALATED
+             → WO_DRAFT (Action Layer: CMMS DRAFT) → WO_APPROVAL (Maintenance Manager) → WO_RELEASE (Action Layer)
+             → SCHEDULING (Planning windows, no-load first) → PLANNER_GATE (Planner; P1-CRITICAL override → VP Manufacturing)
+             → SPARES (reserve local / inter-plant transfer)  → PROCUREMENT (quotes, deterministic amount, PR)
+             → PR_APPROVAL (> ₹2,00,000 → Procurement Manager) → FINALIZE (schedule WO, readiness check) → READY_FOR_MAINTENANCE
+```
+
+Any read dependency failure → `HELD_DEPENDENCY` (nothing assumed, resumable). Write failures (timeouts / 5xx) are reconciled, retried with the same idempotency key, then queued — never reported as success.
+
+## Demo scenarios (Demo / Failure Lab → Load, then start the workflow on the machine page)
+
+| Key | Scenario | Machine / clock | What happens (computed live) |
+|---|---|---|---|
+| A | VMC servo overheat | P2-VMC-02 @ 2026-10-16 06:00 | HIGH temperature trend → SERVO_DRIVE_OVERHEAT (0.81) → SOP-VMC-002 v2.0 → parts SP-KES-FAN-120 + SP-KES-FLT-CAB; fan replacement is inside the HV drive cabinet → EHS approval, steps withheld → WO → window → reserve → READY |
+| B | Procurement > ₹2 lakh | P2-IMM-02 @ 2026-02-05 08:00 | HYDRAULIC_PUMP_WEAR → SOP-IMM-002 v2.0 (stored energy → EHS) → pump zero stock in all plants → supplier choice → PR > ₹2,00,000 → Procurement Manager → RELEASED |
+| C | Outdated SOP curveball | P2-IMM-01 @ default now 2026-11-14 | live hydraulic signature; SOP-IMM-002 v2.0 > 12 months old, v3 DRAFT → NO VALID CURRENT SOP → no WO, escalated |
+| D | Plant 2 offline | P2-VMC-02 + plant2_cloud=offline | edge historian + local score + local alert; diagnosis / CMMS writes queued; set online → replay, dedupe, continue |
+| E | P1-CRITICAL conflict | P2-VMC-02 @ 2026-10-16 05:00, requested start 06:00 | Planner rejects (P1-CRITICAL OEM-B) with counter-proposals → Planner picks one, or requests override → VP Manufacturing |
+| F | Supplier API down | scenario B clock + /suppliers 100% errors | procurement routing held, nothing assumed; clear chaos → resume |
+
+`python scripts/demo_cli.py start P2-VMC-02` / `approve <workflow>` drive the same flows from a terminal (backup for the live demo).
+
+## Honest status of teammate components (STUBS behind stable contracts)
+
+| Component | Owner | Current implementation | Replace by |
+|---|---|---|---|
+| ML anomaly model | R2 Rajeev | `STUB-baseline-zscore-0.1`: recent 12 h running mean vs 14-day baseline per signal | `ML_ADAPTER=http` + `ML_SERVICE_URL` (POST /score → contract in docs/04), or register in `adapters/ml.py` |
+| Diagnosis / RAG | R3 Nisha | `STUB-keyword-rag-0.1`: OEM-manual symptom signatures, keyword retrieval, eligible-SOP filter, parts from manual + history + SOP scope. **No LLM.** | `RAG_ADAPTER=http` + `RAG_SERVICE_URL` (POST /diagnose) |
+| OCR / ingestion | R3 Nisha | pypdf text only; 5 scanned PDFs are NOT indexed (shown in Settings) | R3 pipeline behind `documents.py` |
+| Sensor cleaning | R3 Nisha | °F→°C normalisation, stale/frozen/duplicate/gap checks | R3 pipeline behind `sensors.py` |
+| Guardrail matrix | R5 Muhammed | implementation default in `rules/policy.py` (shown on Settings) | final matrix |
+| Business KPIs / ROI | R1 Nazli | not shown as achieved; dashboard shows measured operational KPIs only | signed-off KPI definitions |
+
+The orchestration graph does not change when a stub is replaced. Stubs are labelled `STUB` in code, logs, workflow state (`stubs_in_use`) and the UI.
+
+## Measured results (do not overstate)
+
+`scripts/eval_ml_baseline.py` back-tests the stub scorer on all 35 labelled failures (vectorised replica, 120/120 spot-check agreement with the live adapter):
+
+- **≥24 h early detection: 16/35 = 45.7 % — target ≥ 70 % is NOT met.**
+- Slow-wear (spindle bearing / hydraulic pump) failures detected ≥24 h early: 16/18.
+- Recall within 72 h: 68.6 %. False-positive rate: 0.06 % of ~280k healthy machine-hours. Alert-episode precision: 26 %.
+
+This is consistent with the presentation's finding that the current sensor set puts the 70 % target at risk; the Observability page always shows the measured value. RAG retrieval metrics (Hit@5, model-match retrieval) need R3's labelled set and are shown as "not measured", not invented.
+
+Other success gates, as implemented and tested: current-SOP citation in work orders is re-checked live (Observability); HV / confined-space procedural steps are never emitted (tests/test_safety.py); PR > ₹2 lakh cannot be released without the Procurement Manager (backend + mock API, tests); no machine-control code path exists (AST test).
+
+## Key decisions & assumptions (configurable on Settings unless marked policy)
+
+- Confidence thresholds 0.80 / 0.60, actionable risk = HIGH, anomaly HIGH ≥ 0.70, planner notice 48 h, procurement notice 7 days, approval expiry 72 h, max 40 orchestrator steps, 3 read retries (1 s, 2 s, 4 s), stale feed > 3 h.
+- Policy constants (not UI-editable): PR approval limit ₹2,00,000; SOP validity 12 months from approval date vs the **simulation clock**.
+- Safety-sensitive work (stored hydraulic energy, partial HV scope) requires EHS approval before a WO is drafted; if *all* recommended work is HV/confined-space the workflow is refused and escalated.
+- Conditional parts ("replace the cartridge instead if the shaft is damaged") are only included when repair history supports them.
+- Plant 2 offline: the app treats writes for Plant 2 machines and cloud diagnosis as deferred; queued items are revalidated (approval still valid, SOP still eligible, deduplicated) before replay.
+- Planned repair duration estimate = 60 % of median historical breakdown repair time (assumption, shown on the WO).
+- Demo role switcher is capstone simulation, **not production IAM**; the backend enforces roles on every decision and Admin-only demo controls.
+- Technician names are dropped / masked before any model call; no LLM is configured, so explanations are deterministic templates and Hindi mode reports that it needs the LLM adapter.
+- Approver names are recorded in the CMMS `approved_by` field and audit trail.
+
+## AI assistance declaration
+
+This application was implemented with the help of an AI coding assistant (Claude Code), working from the team's implementation package. All design decisions follow `docs/00_SOURCE_PRIORITY_AND_RULES.md`; the team remains responsible for review and for the final model / RAG / guardrail / KPI components listed above.

@@ -1,0 +1,90 @@
+"""Static environment configuration + runtime-tunable settings.
+
+Environment values (secrets, URLs) come only from the environment / `.env`.
+Runtime settings (thresholds that are design assumptions) live in the
+`app_settings` table so they can be changed from the Settings page without a
+code change. Policy constants that must NOT be tunable from the UI (the
+INR 2 lakh PR limit, SOP validity rule) are defined in `app.rules`.
+"""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _load_dotenv() -> None:
+    env_file = ROOT / ".env"
+    if not env_file.exists():
+        return
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+_load_dotenv()
+
+
+def _path(value: str) -> str:
+    """Relative paths in .env are relative to the repository root, not the process cwd."""
+    p = Path(value)
+    return str(p if p.is_absolute() else ROOT / p)
+
+
+@dataclass(frozen=True)
+class Env:
+    mock_api_base_url: str = os.environ.get("MOCK_API_BASE_URL", "http://localhost:8000")
+    mock_api_key: str = os.environ.get("MOCK_API_KEY", "")
+    db_path: str = _path(os.environ.get("APP_DB_PATH", "backend/data/app.db"))
+    documents_dir: str = _path(os.environ.get("DOCUMENTS_DIR", "provided/data/documents"))
+    eval_dir: str = _path(os.environ.get("EVAL_DIR", "backend/eval"))
+    background_poll_s: float = float(os.environ.get("BACKGROUND_POLL_S", "5"))
+    run_background: bool = os.environ.get("RUN_BACKGROUND", "1") == "1"
+
+
+ENV = Env()
+
+# Defaults for runtime settings. Each one is a documented design assumption
+# (docs/10_DECISIONS_ASSUMPTIONS_AND_OPEN_ITEMS.md) and must stay configurable.
+DEFAULT_SETTINGS: dict[str, object] = {
+    "actionable_risk_levels": ["HIGH"],
+    "anomaly_high": 0.70,
+    "anomaly_medium": 0.45,
+    "confidence_continue": 0.80,
+    "confidence_review": 0.60,
+    "planner_notice_hours": 48,
+    "procurement_notice_days": 7,
+    "approval_expiry_hours": 72,
+    "max_orchestrator_steps": 40,
+    "read_retries": 3,
+    "retry_backoff_base_s": 1.0,
+    "http_timeout_s": 5.0,
+    "stale_feed_hours": 3,
+    "edge_cached_sop": False,
+    "require_ehs_for_safety_sensitive": True,
+    "default_repair_hours": 6.0,
+}
+
+SETTING_DESCRIPTIONS: dict[str, str] = {
+    "actionable_risk_levels": "ML risk levels that start the maintenance workflow automatically",
+    "anomaly_high": "Anomaly score at or above which risk = HIGH (ML adapter config)",
+    "anomaly_medium": "Anomaly score at or above which risk = MEDIUM",
+    "confidence_continue": "Diagnosis confidence at or above which the workflow continues automatically",
+    "confidence_review": "Diagnosis confidence at or above which Maintenance Manager review is requested (below: human diagnosis)",
+    "planner_notice_hours": "Planner notice target (synthetic interviews: ~48 h)",
+    "procurement_notice_days": "Procurement notice target (synthetic interviews: ~1 week)",
+    "approval_expiry_hours": "Approvals older than this are re-validated / expired before a write",
+    "max_orchestrator_steps": "Hard cap on orchestrator node executions per run",
+    "read_retries": "Retries for temporary read failures (1s, 2s, 4s backoff)",
+    "retry_backoff_base_s": "Base backoff in seconds (doubles each retry)",
+    "http_timeout_s": "Per-call HTTP timeout to enterprise mock APIs",
+    "stale_feed_hours": "Latest reading older than this vs sim clock = stale feed",
+    "edge_cached_sop": "Plant 2 edge may use cached eligible SOP knowledge while offline",
+    "require_ehs_for_safety_sensitive": "Safety-sensitive work (stored energy, permit work) needs EHS approval",
+    "default_repair_hours": "Fallback repair duration when no history is available",
+}

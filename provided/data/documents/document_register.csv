@@ -1,0 +1,18 @@
+doc_id,title,version,status,approval_date,applicable_models,doc_type,file,scanned
+SOP-GEN-001,SOP-GEN-001 Lock-out / Tag-out (LOTO) - General,5.0,APPROVED,2026-01-12,ALL,SOP,sops/SOP-GEN-001_LOTO_v5.pdf,N
+SOP-VMC-001,SOP-VMC-001 Spindle Bearing Replacement - Kestrel VM-850,3.0,APPROVED,2026-03-18,Kestrel VM-850,SOP,sops/SOP-VMC-001_Spindle_Bearing_Replacement_v3.pdf,N
+SOP-VMC-001,SOP-VMC-001 Spindle Bearing Replacement - Kestrel VM-850,,,,Kestrel VM-850,SOP,sops/SOP-VMC-001_Spindle_Bearing_Replacement_v2.pdf,Y
+SOP-VMC-002,SOP-VMC-002 Servo Drive Overheat Alarm - Kestrel VM-850,2.0,APPROVED,2025-12-02,Kestrel VM-850,SOP,sops/SOP-VMC-002_Servo_Drive_Overheat_v2.pdf,N
+SOP-TURN-001,SOP-TURN-001 Coolant Pump Replacement - Torvex TL-25 / Kestrel VM-850,2.0,APPROVED,2025-12-20,Torvex TL-25; Kestrel VM-850,SOP,sops/SOP-TURN-001_Coolant_Pump_Replacement_v2.pdf,N
+SOP-TURN-002,SOP-TURN-002 Spindle Bearing Replacement - Torvex TL-25,,,,Torvex TL-25,SOP,sops/SOP-TURN-002_Spindle_Bearing_Replacement_v1.pdf,Y
+SOP-GRIND-001,SOP-GRIND-001 Hydraulic Unit Service and Pump Replacement - Granite GX-400,,,,Granite GX-400,SOP,sops/SOP-GRIND-001_Hydraulic_Unit_Service_v3.pdf,Y
+SOP-IMM-001,SOP-IMM-001 Barrel Heater Band Replacement - Moldra IM-180,4.0,APPROVED,2026-05-06,Moldra IM-180,SOP,sops/SOP-IMM-001_Heater_Band_Replacement_v4.pdf,N
+SOP-IMM-002,SOP-IMM-002 Hydraulic Pump Replacement - Moldra IM-180,2.0,APPROVED,2025-09-22,Moldra IM-180,SOP,sops/SOP-IMM-002_Hydraulic_Pump_Replacement_v2.pdf,N
+SOP-IMM-002,SOP-IMM-002 Hydraulic Pump Replacement - Moldra IM-180 (DRAFT),3.0-draft,DRAFT - NOT FOR USE,-,Moldra IM-180,SOP,sops/SOP-IMM-002_Hydraulic_Pump_Replacement_v3_DRAFT.pdf,N
+SOP-GEN-002,SOP-GEN-002 Central Coolant Tank and Pit Cleaning,3.0,APPROVED,2026-04-22,"ALL (central coolant system, Plants 1 and 3)",SOP,sops/SOP-GEN-002_Central_Coolant_Pit_Cleaning_v3.pdf,N
+SOP-GEN-003,SOP-GEN-003 Electrical Work Classification and Permits,2.0,APPROVED,2026-01-30,ALL,SOP,sops/SOP-GEN-003_Electrical_Work_Classification_v2.pdf,N
+SOP-GEN-004,"SOP-GEN-004 Spare Parts Reservation, Issue and Purchase Requisition",2.0,APPROVED,2026-02-10,ALL,SOP,sops/SOP-GEN-004_Spares_Issue_and_Requisition_v2.pdf,N
+MAN-KES-850,Kestrel VM-850 manual (extract),Rev. 4,OEM,2021,Kestrel VM-850,OEM_MANUAL,manuals/MAN-KES-850_Kestrel_VM-850.pdf,N
+MAN-TOR-25,Torvex TL-25 manual (extract),Rev. 4,OEM,2021,Torvex TL-25,OEM_MANUAL,manuals/MAN-TOR-25_Torvex_TL-25.pdf,N
+MAN-GRN-400,Granite GX-400 manual (extract),Rev. 4,OEM,2021,Granite GX-400,OEM_MANUAL,manuals/MAN-GRN-400_Granite_GX-400.pdf,Y
+MAN-MOL-180,Moldra IM-180 manual (extract),Rev. 4,OEM,2021,Moldra IM-180,OEM_MANUAL,manuals/MAN-MOL-180_Moldra_IM-180.pdf,Y

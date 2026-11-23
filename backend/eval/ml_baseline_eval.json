@@ -1,0 +1,335 @@
+{
+  "model_version": "STUB-baseline-zscore-0.1",
+  "generated_at": "2026-11-23T04:41:07+00:00",
+  "failures": 35,
+  "detected_24h_early": 16,
+  "early_24h_rate": 0.457,
+  "recall_72h": 0.686,
+  "slow_wear_failures": 18,
+  "slow_wear_detected_24h": 16,
+  "false_positive_rate": 0.0006,
+  "healthy_hours": 279508,
+  "alert_episodes": 84,
+  "precision": 0.262,
+  "target_24h_rate": 0.7,
+  "meets_target": false,
+  "adapter_spot_check_agreement": "120/120",
+  "definition": "HIGH = anomaly >= anomaly_high (0.70). Early = any HIGH in [T-72h, T-24h]. FPR over labelled-year machine-hours not within 7 d before / 3 d after a labelled failure. Precision = alert episodes followed by a failure within 72 h.",
+  "per_failure": [
+    {
+      "failure_id": "F-023",
+      "machine_id": "P1-GRIND-01",
+      "failure_mode": "SPINDLE_BEARING_WEAR",
+      "failure_time": "2026-05-02T20:00:00+05:30",
+      "first_high_hours_before": 55.0,
+      "detected_24h_early": true,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-033",
+      "machine_id": "P1-GRIND-02",
+      "failure_mode": "HYDRAULIC_PUMP_WEAR",
+      "failure_time": "2026-10-08T08:00:00+05:30",
+      "first_high_hours_before": 72.0,
+      "detected_24h_early": true,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-001",
+      "machine_id": "P1-IMM-02",
+      "failure_mode": "HYDRAULIC_PUMP_WEAR",
+      "failure_time": "2025-11-19T10:00:00+05:30",
+      "first_high_hours_before": 50.0,
+      "detected_24h_early": true,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-011",
+      "machine_id": "P1-IMM-02",
+      "failure_mode": "HYDRAULIC_PUMP_WEAR",
+      "failure_time": "2026-02-08T20:00:00+05:30",
+      "first_high_hours_before": 71.0,
+      "detected_24h_early": true,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-031",
+      "machine_id": "P1-IMM-03",
+      "failure_mode": "HEATER_BAND_FAILURE",
+      "failure_time": "2026-09-27T03:00:00+05:30",
+      "first_high_hours_before": null,
+      "detected_24h_early": false,
+      "detected_72h": false
+    },
+    {
+      "failure_id": "F-020",
+      "machine_id": "P1-TURN-02",
+      "failure_mode": "ELECTRICAL_TRIP",
+      "failure_time": "2026-04-10T12:00:00+05:30",
+      "first_high_hours_before": null,
+      "detected_24h_early": false,
+      "detected_72h": false
+    },
+    {
+      "failure_id": "F-007",
+      "machine_id": "P1-TURN-04",
+      "failure_mode": "COOLANT_PUMP_FAILURE",
+      "failure_time": "2026-01-14T08:00:00+05:30",
+      "first_high_hours_before": 13.0,
+      "detected_24h_early": false,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-026",
+      "machine_id": "P1-TURN-05",
+      "failure_mode": "SPINDLE_BEARING_WEAR",
+      "failure_time": "2026-07-04T19:00:00+05:30",
+      "first_high_hours_before": 72.0,
+      "detected_24h_early": true,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-019",
+      "machine_id": "P1-VMC-01",
+      "failure_mode": "SPINDLE_BEARING_WEAR",
+      "failure_time": "2026-03-28T14:00:00+05:30",
+      "first_high_hours_before": 72.0,
+      "detected_24h_early": true,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-008",
+      "machine_id": "P1-VMC-02",
+      "failure_mode": "ELECTRICAL_TRIP",
+      "failure_time": "2026-01-25T10:00:00+05:30",
+      "first_high_hours_before": null,
+      "detected_24h_early": false,
+      "detected_72h": false
+    },
+    {
+      "failure_id": "F-027",
+      "machine_id": "P1-VMC-02",
+      "failure_mode": "SERVO_DRIVE_OVERHEAT",
+      "failure_time": "2026-07-23T11:00:00+05:30",
+      "first_high_hours_before": 4.0,
+      "detected_24h_early": false,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-021",
+      "machine_id": "P1-VMC-05",
+      "failure_mode": "SPINDLE_BEARING_WEAR",
+      "failure_time": "2026-04-25T17:00:00+05:30",
+      "first_high_hours_before": 72.0,
+      "detected_24h_early": true,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-017",
+      "machine_id": "P1-VMC-06",
+      "failure_mode": "SPINDLE_BEARING_WEAR",
+      "failure_time": "2026-03-07T18:00:00+05:30",
+      "first_high_hours_before": null,
+      "detected_24h_early": false,
+      "detected_72h": false
+    },
+    {
+      "failure_id": "F-013",
+      "machine_id": "P2-GRIND-01",
+      "failure_mode": "HYDRAULIC_PUMP_WEAR",
+      "failure_time": "2026-02-16T21:00:00+05:30",
+      "first_high_hours_before": 1.0,
+      "detected_24h_early": false,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-015",
+      "machine_id": "P2-IMM-01",
+      "failure_mode": "HYDRAULIC_PUMP_WEAR",
+      "failure_time": "2026-03-05T20:00:00+05:30",
+      "first_high_hours_before": 32.0,
+      "detected_24h_early": true,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-030",
+      "machine_id": "P2-IMM-01",
+      "failure_mode": "HEATER_BAND_FAILURE",
+      "failure_time": "2026-09-22T07:00:00+05:30",
+      "first_high_hours_before": null,
+      "detected_24h_early": false,
+      "detected_72h": false
+    },
+    {
+      "failure_id": "F-010",
+      "machine_id": "P2-IMM-02",
+      "failure_mode": "HYDRAULIC_PUMP_WEAR",
+      "failure_time": "2026-02-06T06:00:00+05:30",
+      "first_high_hours_before": 51.0,
+      "detected_24h_early": true,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-028",
+      "machine_id": "P2-IMM-02",
+      "failure_mode": "ELECTRICAL_TRIP",
+      "failure_time": "2026-08-03T12:00:00+05:30",
+      "first_high_hours_before": null,
+      "detected_24h_early": false,
+      "detected_72h": false
+    },
+    {
+      "failure_id": "F-025",
+      "machine_id": "P2-TURN-01",
+      "failure_mode": "COOLANT_PUMP_FAILURE",
+      "failure_time": "2026-07-03T21:00:00+05:30",
+      "first_high_hours_before": 6.0,
+      "detected_24h_early": false,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-022",
+      "machine_id": "P2-TURN-04",
+      "failure_mode": "SPINDLE_BEARING_WEAR",
+      "failure_time": "2026-04-26T04:00:00+05:30",
+      "first_high_hours_before": 72.0,
+      "detected_24h_early": true,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-005",
+      "machine_id": "P2-VMC-01",
+      "failure_mode": "COOLANT_PUMP_FAILURE",
+      "failure_time": "2025-12-19T13:00:00+05:30",
+      "first_high_hours_before": 19.0,
+      "detected_24h_early": false,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-034",
+      "machine_id": "P2-VMC-02",
+      "failure_mode": "SERVO_DRIVE_OVERHEAT",
+      "failure_time": "2026-10-16T17:00:00+05:30",
+      "first_high_hours_before": 16.0,
+      "detected_24h_early": false,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-012",
+      "machine_id": "P2-VMC-03",
+      "failure_mode": "SERVO_DRIVE_OVERHEAT",
+      "failure_time": "2026-02-16T12:00:00+05:30",
+      "first_high_hours_before": 4.0,
+      "detected_24h_early": false,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-003",
+      "machine_id": "P2-VMC-04",
+      "failure_mode": "SPINDLE_BEARING_WEAR",
+      "failure_time": "2025-12-17T08:00:00+05:30",
+      "first_high_hours_before": 48.0,
+      "detected_24h_early": true,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-002",
+      "machine_id": "P3-GRIND-02",
+      "failure_mode": "SPINDLE_BEARING_WEAR",
+      "failure_time": "2025-12-14T18:00:00+05:30",
+      "first_high_hours_before": 72.0,
+      "detected_24h_early": true,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-009",
+      "machine_id": "P3-IMM-01",
+      "failure_mode": "HEATER_BAND_FAILURE",
+      "failure_time": "2026-01-25T13:00:00+05:30",
+      "first_high_hours_before": null,
+      "detected_24h_early": false,
+      "detected_72h": false
+    },
+    {
+      "failure_id": "F-024",
+      "machine_id": "P3-IMM-01",
+      "failure_mode": "HEATER_BAND_FAILURE",
+      "failure_time": "2026-05-20T12:00:00+05:30",
+      "first_high_hours_before": null,
+      "detected_24h_early": false,
+      "detected_72h": false
+    },
+    {
+      "failure_id": "F-016",
+      "machine_id": "P3-IMM-02",
+      "failure_mode": "HYDRAULIC_PUMP_WEAR",
+      "failure_time": "2026-03-07T14:00:00+05:30",
+      "first_high_hours_before": 34.0,
+      "detected_24h_early": true,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-014",
+      "machine_id": "P3-IMM-03",
+      "failure_mode": "HEATER_BAND_FAILURE",
+      "failure_time": "2026-03-03T20:00:00+05:30",
+      "first_high_hours_before": null,
+      "detected_24h_early": false,
+      "detected_72h": false
+    },
+    {
+      "failure_id": "F-029",
+      "machine_id": "P3-TURN-01",
+      "failure_mode": "COOLANT_PUMP_FAILURE",
+      "failure_time": "2026-08-16T20:00:00+05:30",
+      "first_high_hours_before": null,
+      "detected_24h_early": false,
+      "detected_72h": false
+    },
+    {
+      "failure_id": "F-004",
+      "machine_id": "P3-TURN-02",
+      "failure_mode": "SPINDLE_BEARING_WEAR",
+      "failure_time": "2025-12-18T22:00:00+05:30",
+      "first_high_hours_before": 72.0,
+      "detected_24h_early": true,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-032",
+      "machine_id": "P3-TURN-03",
+      "failure_mode": "COOLANT_PUMP_FAILURE",
+      "failure_time": "2026-10-03T22:00:00+05:30",
+      "first_high_hours_before": null,
+      "detected_24h_early": false,
+      "detected_72h": false
+    },
+    {
+      "failure_id": "F-018",
+      "machine_id": "P3-VMC-02",
+      "failure_mode": "SERVO_DRIVE_OVERHEAT",
+      "failure_time": "2026-03-21T21:00:00+05:30",
+      "first_high_hours_before": 9.0,
+      "detected_24h_early": false,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-006",
+      "machine_id": "P3-VMC-03",
+      "failure_mode": "SPINDLE_BEARING_WEAR",
+      "failure_time": "2026-01-08T00:00:00+05:30",
+      "first_high_hours_before": 53.0,
+      "detected_24h_early": true,
+      "detected_72h": true
+    },
+    {
+      "failure_id": "F-035",
+      "machine_id": "P3-VMC-04",
+      "failure_mode": "SPINDLE_BEARING_WEAR",
+      "failure_time": "2026-10-28T15:00:00+05:30",
+      "first_high_hours_before": 55.0,
+      "detected_24h_early": true,
+      "detected_72h": true
+    }
+  ]
+}
