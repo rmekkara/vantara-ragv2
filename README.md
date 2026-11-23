@@ -6,7 +6,9 @@ Operator-facing predictive-maintenance workflow product for the fictional client
 
 Advisory only. There is **no machine / PLC / SCADA control** anywhere in this code. Every enterprise write goes through one controlled **Action Layer**.
 
-Team: R1 Nazli (FDE Lead) · R2 Rajeev (Architect, ML) · R3 Nisha (Data & RAG) · R4 Eusuff (Agent Engineer / Integrator) · R5 Muhammed (Platform & Trust).
+Team: R1 Nazli (FDE Lead) · R2 Rajeev (Architect, ML) · R3 Muhammed (Data & RAG) · R4 Eusuff (Agent Engineer / Integrator) · R5 Nisha (Platform & Trust).
+
+> Role mapping confirmed by the team on 23 Nov 2026 (R3 = Muhammed, R5 = Nisha). It supersedes the mapping in the implementation package under `docs/`.
 
 ---
 
@@ -115,8 +117,8 @@ Any read dependency failure → `HELD_DEPENDENCY` (nothing assumed, resumable). 
 | ML anomaly model | R2 Rajeev | `STUB-baseline-zscore-0.1`: recent 12 h running mean vs 14-day baseline per signal | `ML_ADAPTER=http` + `ML_SERVICE_URL` (POST /score → contract in docs/04), or register in `adapters/ml.py` |
 | Diagnosis / RAG | R3 | **Integrated:** R3 handoff `rag-v1`, vendored unchanged in `integrations/r3_rag` (TF-IDF retrieval over OCR'd SOPs/manuals/repair history, code-enforced SOP filter, status routing). No LLM. Falls back to `STUB-keyword-rag-0.1` if it cannot load (shown in Settings → Integrations) | `RAG_ADAPTER=r3` (default) · `stub` · `http` |
 | OCR / ingestion | R3 | Done by R3 (Tesseract, OCR confidence cut-off 85). The shipped index is used; rebuilding it needs `pymupdf`, `pytesseract` and Tesseract | R3 rebuild: `python -m ingest.build_index` inside `integrations/r3_rag` |
-| Sensor cleaning | R3 Nisha | °F→°C normalisation, stale/frozen/duplicate/gap checks | R3 pipeline behind `sensors.py` |
-| Guardrail matrix | R5 Muhammed | implementation default in `rules/policy.py` (shown on Settings) | final matrix |
+| Sensor cleaning | R3 Muhammed | °F→°C normalisation, stale/frozen/duplicate/gap checks | R3 pipeline behind `sensors.py` |
+| Guardrail matrix | R5 Nisha | implementation default in `rules/policy.py` (shown on Settings) | final matrix |
 | Business KPIs / ROI | R1 Nazli | not shown as achieved; dashboard shows measured operational KPIs only | signed-off KPI definitions |
 
 ### R3 RAG integration notes

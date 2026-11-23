@@ -1,6 +1,6 @@
 """Document index used by the STUB RAG adapter and Technician Assistant.
 
-STUB NOTE: R3 (Nisha) owns OCR, ingestion, metadata, chunking and retrieval.
+STUB NOTE: R3 (Muhammed) owns OCR, ingestion, metadata, chunking and retrieval.
 This index only extracts text from digital PDFs with pypdf, chunks by
 numbered section, and marks scanned documents as NOT INDEXED (OCR pending).
 Retrieved text is treated as untrusted content: injection-like lines are

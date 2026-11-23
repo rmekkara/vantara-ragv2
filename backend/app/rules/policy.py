@@ -1,6 +1,6 @@
 """Approval roles, gates and the code-enforceable control matrix.
 
-R5 (Muhammed) owns the final control matrix; this is the implementation
+R5 (Nisha) owns the final control matrix; this is the implementation
 default derived from docs/06 and the latest roadmap. Backend enforces roles
 on every decision; hiding buttons in the UI is not a control.
 """

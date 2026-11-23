@@ -1,6 +1,6 @@
 """Minimal sensor normalization + data-quality checks.
 
-STUB NOTE: R3 (Nisha) owns the full sensor cleaning pipeline (gaps, drift,
+STUB NOTE: R3 (Muhammed) owns the full sensor cleaning pipeline (gaps, drift,
 unit normalization). This module is the minimum the workflow needs to avoid
 acting on bad data: unit normalization to SI-ish units, stale / frozen /
 duplicate / out-of-range / gap detection. Replace with R3's pipeline behind
