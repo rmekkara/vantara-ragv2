@@ -49,7 +49,7 @@ Runs on every push and pull request (and on demand from the Actions tab):
 | **Backend tests** | Python 3.11; the full test suite, which starts the unmodified instructor mock API with a test key. |
 | **Frontend build** | Node 22; type check and production build. The built site is kept as the `web-app-dist` artifact. |
 | **Images + smoke test** | Builds the three containers (instructor mock API, backend, nginx web app), starts the stack with `docker compose`, and requires `scripts/health_check.py` to report `RESULT: READY` and the web app and API to answer through nginx. |
-| **Publish (deploy)** | On pushes to `main` only: pushes the images to GitHub Container Registry as `ghcr.io/<owner>/vantara/{mock-api,backend,frontend}`, tagged with the commit SHA and `latest`. Uses only the built-in `GITHUB_TOKEN`. |
+| **Publish (deploy)** | On pushes to `main` only: pushes the images to GitHub Container Registry as `ghcr.io/<owner>/vantara-{mock-api,backend,frontend}`, tagged with the commit SHA and `latest`. Uses only the built-in `GITHUB_TOKEN`. |
 
 Run the published images on any Docker host: set `IMAGE_PREFIX=ghcr.io/<owner>/vantara`, `IMAGE_TAG=latest` (or a commit SHA) and the two API keys, then `docker compose pull && docker compose up -d`. The stages are gated: images are only built and published if tests and the frontend build pass.
 

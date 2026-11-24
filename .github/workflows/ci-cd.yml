@@ -2,7 +2,7 @@
 #   CI  (every push and pull request): backend test suite, frontend type check + production build.
 #   CD  (after CI passes): build the three container images, start the full stack with Docker Compose and
 #       smoke-test it (health check must report READY, web app and API must answer through nginx);
-#       on pushes to main, publish the images to GitHub Container Registry (ghcr.io), tagged with the
+#       on pushes to main, publish the images to GitHub Container Registry (ghcr.io/<owner>/vantara-<service>), tagged with the
 #       commit SHA and "latest". Uses only the built-in GITHUB_TOKEN; no other secrets.
 name: CI/CD
 
@@ -73,9 +73,10 @@ jobs:
       API_KEY: ci-smoke-key
       MOCK_API_KEY: ci-smoke-key
       IMAGE_TAG: ${{ github.sha }}
+      IMAGE_SOURCE: https://github.com/${{ github.repository }}  # links the packages to this repo so GITHUB_TOKEN may publish them
     steps:
       - uses: actions/checkout@v4
-      - name: Image prefix (ghcr.io/<owner>/vantara, lower case)
+      - name: Image prefix (ghcr.io/<owner>/vantara, lower case; images are vantara-<service>)
         run: echo "IMAGE_PREFIX=ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/vantara" >> "$GITHUB_ENV"
       - name: Build images
         run: docker compose build
@@ -112,7 +113,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           for svc in mock-api backend frontend; do
-            img="$IMAGE_PREFIX/$svc"
+            img="$IMAGE_PREFIX-$svc"
             docker push "$img:$IMAGE_TAG"
             docker tag "$img:$IMAGE_TAG" "$img:latest"
             docker push "$img:latest"
