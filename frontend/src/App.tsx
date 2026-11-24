@@ -6,7 +6,8 @@ import {
 import { ReactNode, useState } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { fmtTs, scopeLabel, setIdentity, signOut, useApi, useIdentity, useSession } from "./api";
-import { ROLE_INFO, View, canView, viewForPath } from "./roles";
+import { PERSONAS, ROLE_INFO, View, canView, viewForPath } from "./roles";
+import { Avatar } from "./components/Avatar";
 import { Wordmark } from "./components/Logo";
 import { Page, Presence, Swap } from "./components/motion";
 import { ConfirmProvider, Popover, ToastProvider } from "./components/overlays";
@@ -19,7 +20,7 @@ import MachineDetail from "./pages/MachineDetail";
 import Machines from "./pages/Machines";
 import Observability from "./pages/Observability";
 import Home from "./pages/Home";
-import Login, { ROLE_ICON } from "./pages/Login";
+import Login from "./pages/Login";
 import Planning from "./pages/Planning";
 import Procurement from "./pages/Procurement";
 import Settings from "./pages/Settings";
@@ -86,21 +87,20 @@ function Sidebar({ pending }: { pending: number }) {
 function RoleMenu() {
   const id = useIdentity();
   const [open, setOpen] = useState(false);
-  const RI = ROLE_ICON[id.role];
+  const persona = PERSONAS[id.role];
   const scope = scopeLabel(id);
   return (
     <div style={{ position: "relative" }}>
       <button className="role-trigger" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <span className="avatar"><RI size={15} /></span>
+        <Avatar role={id.role} size={28} />
         <span className="who"><b><Swap k={id.role} inline>{id.role}</Swap></b><span>{scope ?? "All plants"}</span></span>
         <ChevronDown size={14} color="var(--label-3)" />
       </button>
       <Popover open={open} onClose={() => setOpen(false)} width={300}>
         <div className="menu-caption">Signed in as (demo sign-in, not production IAM). The server enforces every rule.</div>
         <div style={{ padding: "4px 10px 8px" }}>
-          <div style={{ fontWeight: 600 }}>{id.role}{scope ? ` · ${scope}` : ""}</div>
-          <div className="small muted">{ROLE_INFO[id.role].who}</div>
-          <div className="small" style={{ marginTop: 6 }}><b>Can do:</b> {ROLE_INFO[id.role].does}</div>
+          <div className="row" style={{ gap: 10, flexWrap: "nowrap" }}><Avatar role={id.role} size={40} /><div><div style={{ fontWeight: 600 }}>{id.role}</div><div className="small muted">{scope ?? "All plants"} · {persona.blurb}</div></div></div>
+          <div className="small" style={{ marginTop: 10 }}><b>Can do:</b> {ROLE_INFO[id.role].does}</div>
           <div className="small muted"><b>Can't:</b> {ROLE_INFO[id.role].cant}</div>
         </div>
         <div style={{ padding: "0 6px 6px" }}>

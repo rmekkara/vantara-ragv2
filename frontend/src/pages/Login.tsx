@@ -1,11 +1,12 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { setIdentity } from "../api";
+import { Avatar } from "../components/Avatar";
 import { Segmented } from "../components/controls";
-import { Activity, Briefcase, CalendarClock, Factory, HardHat, IconType, Lock, Server, ShoppingCart, UserCheck, UserCog, Wrench } from "../components/icons";
+import { Activity, Briefcase, CalendarClock, Factory, HardHat, IconType, Server, ShoppingCart, UserCheck, UserCog, Wrench } from "../components/icons";
 import { LogoMark } from "../components/Logo";
 import { ease } from "../design/motion";
-import { PLANT_SCOPED, ROLES, ROLE_GROUPS, ROLE_INFO, Role } from "../roles";
+import { PERSONAS, PLANT_SCOPED, ROLES, ROLE_INFO, Role } from "../roles";
 
 export const ROLE_ICON: Record<Role, IconType> = {
   Technician: Wrench, "Shift Supervisor": UserCheck, "Maintenance Manager": UserCog, "Production Planner": CalendarClock,
@@ -13,75 +14,56 @@ export const ROLE_ICON: Record<Role, IconType> = {
   "Product Owner": Activity, "IT/OT Admin": Server,
 };
 
-const PLANTS: [string, string][] = [["P1", "Plant 1"], ["P2", "Plant 2"], ["P3", "Plant 3"]];
+const PLANTS: [string, string][] = [["P1", "Plant 1 · Pune"], ["P2", "Plant 2 · Hosur"], ["P3", "Plant 3 · Manesar"]];
 
-/** Demo sign-in: one button per role, no ID or password. Capstone role simulation, not production IAM. */
+/** Sign-in page. Demo shortcut: pick a persona card instead of typing an ID and password (not production IAM). */
 export default function Login() {
   const [plant, setPlant] = useState("P2");
   const [crew, setCrew] = useState("A");
-  const [leaving, setLeaving] = useState<Role | null>(null);
+  const [chosen, setChosen] = useState<Role | null>(null);
 
   function signIn(role: Role) {
     const scoped = PLANT_SCOPED.includes(role);
-    const handle = ROLE_INFO[role].handle + (scoped ? `.${plant.toLowerCase()}${role === "Technician" ? crew.toLowerCase() : ""}` : "");
-    setLeaving(role);
-    // let the chosen card acknowledge the press before the app slides in
-    window.setTimeout(() => setIdentity({ role, user: handle, plant: scoped ? plant : null, crew: role === "Technician" ? crew : null }), 220);
+    setChosen(role);
+    window.setTimeout(() => setIdentity({ role, user: ROLE_INFO[role].handle + (scoped ? `.${plant.toLowerCase()}${role === "Technician" ? crew.toLowerCase() : ""}` : ""), plant: scoped ? plant : null, crew: role === "Technician" ? crew : null }), 240);
   }
 
-  let i = 0;
   return (
     <motion.div className="login" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.985 }} transition={{ duration: 0.28, ease: ease.out }}>
       <div className="login-inner">
         <header className="login-head">
-          <LogoMark size={44} />
-          <div>
-            <h1>Sign in to Vantara Maintenance</h1>
-            <p>Choose your role. No ID or password in this demo — the server still enforces what each role can see and do.</p>
+          <div className="login-brand">
+            <LogoMark size={32} />
+            <div><b>Vantara</b><span>Maintenance</span></div>
           </div>
+          <h1>Sign in</h1>
+          <p>Choose your role. This is a demo, so there is no ID or password.</p>
         </header>
 
-        <div className="login-scope">
-          <div>
-            <span className="login-scope-label">Your plant</span>
-            <Segmented label="Your plant" value={plant} onChange={setPlant} options={PLANTS} />
-          </div>
-          <div>
-            <span className="login-scope-label">Technician crew</span>
-            <Segmented label="Technician crew" value={crew} onChange={setCrew} options={[["A", "Crew A"], ["B", "Crew B"]]} />
-          </div>
-          <span className="small muted">Plant applies to technicians, shift supervisors and maintenance managers. Other roles cover all plants.</span>
+        <div className="login-scope" role="group" aria-label="Sign-in options">
+          <label><span>Plant</span><Segmented label="Plant" value={plant} onChange={setPlant} options={PLANTS} /></label>
+          <label><span>Technician crew</span><Segmented label="Technician crew" value={crew} onChange={setCrew} options={[["A", "Crew A"], ["B", "Crew B"]]} /></label>
         </div>
 
-        {ROLE_GROUPS.map((g) => (
-          <section key={g} className="login-group" aria-labelledby={`grp-${g}`}>
-            <h2 id={`grp-${g}`}>{g}</h2>
-            <div className="login-grid">
-              {ROLES.filter((r) => ROLE_INFO[r].group === g).map((r) => {
-                const info = ROLE_INFO[r], Icon = ROLE_ICON[r], scoped = PLANT_SCOPED.includes(r);
-                const n = i++;
-                return (
-                  <motion.button key={r} type="button" className={`login-card ${leaving === r ? "chosen" : ""}`} onClick={() => signIn(r)} disabled={!!leaving}
-                    initial={{ opacity: 0, y: 10 }} animate={{ opacity: leaving && leaving !== r ? 0.35 : 1, y: 0 }}
-                    transition={{ duration: 0.32, ease: ease.out, delay: leaving ? 0 : 0.04 + n * 0.025 }}
-                    aria-label={`Sign in as ${r}${scoped ? ` for ${plant}` : ""}`}>
-                    <span className="login-card-top">
-                      <Icon size={20} />
-                      <b>{r}</b>
-                      {scoped && <span className="login-tag">{r === "Technician" ? `${plant} · crew ${crew}` : plant}</span>}
-                    </span>
-                    <span className="login-who">{info.who}</span>
-                    <span className="login-line"><i>Sees</i>{info.sees}</span>
-                    <span className="login-line"><i>Does</i>{info.does}</span>
-                    <span className="login-line cant"><i>Can't</i>{info.cant}</span>
-                  </motion.button>
-                );
-              })}
-            </div>
-          </section>
-        ))}
+        <div className="persona-grid" role="group" aria-label="Sign in as">
+          {ROLES.map((r, i) => {
+            const p = PERSONAS[r], Icon = ROLE_ICON[r], scoped = PLANT_SCOPED.includes(r);
+            const scope = scoped ? (r === "Technician" ? `${plant} · Crew ${crew}` : plant) : "All plants";
+            return (
+              <motion.button key={r} type="button" className={`persona-card ${chosen === r ? "chosen" : ""}`} disabled={!!chosen} onClick={() => signIn(r)}
+                initial={{ opacity: 0, y: 10 }} animate={{ opacity: chosen && chosen !== r ? 0.4 : 1, y: 0, scale: chosen === r ? 0.98 : 1 }}
+                transition={{ duration: 0.3, ease: ease.out, delay: chosen ? 0 : 0.05 + i * 0.03 }}
+                aria-label={`Sign in as ${r}, ${scope}`}>
+                <Avatar role={r} size={64} />
+                <span className="persona-name"><Icon size={14} />{r}</span>
+                <span className="persona-title">{p.blurb}</span>
+                <span className="persona-scope">{scope}</span>
+              </motion.button>
+            );
+          })}
+        </div>
 
-        <footer className="login-foot"><Lock size={13} /> Capstone role simulation — not production identity and access management. Every decision is checked by the server and written to the audit trail.</footer>
+        <footer className="login-foot">Demo sign-in, not production identity management. The server still checks every role on every request.</footer>
       </div>
     </motion.div>
   );

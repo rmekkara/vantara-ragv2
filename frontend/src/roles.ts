@@ -73,3 +73,19 @@ export const ROLE_INFO: Record<Role, RoleInfo> = {
 };
 
 export const ROLE_GROUPS = ["Shop floor", "Plant management", "Executive", "System"] as const;
+
+/** Demo persona per login role (no names - the role is the identity). Portraits: frontend/public/personas/<slug>.jpg
+    (prompts in docs/design/persona_portraits.md); role initials are shown until a portrait exists. */
+export type Persona = { slug: string; blurb: string; short: string };
+export const PERSONAS: Record<Role, Persona> = {
+  Technician: { slug: "technician", short: "T", blurb: "Hands-on repairs on the VMC and IMM lines" },
+  "Shift Supervisor": { slug: "shift-supervisor", short: "SS", blurb: "Runs the shift; hands machines over and back" },
+  "Maintenance Manager": { slug: "maintenance-manager", short: "MM", blurb: "Owns plant maintenance and work orders" },
+  "Production Planner": { slug: "production-planner", short: "PP", blurb: "Balances maintenance windows with orders" },
+  "Procurement Manager": { slug: "procurement-manager", short: "PM", blurb: "Spares, suppliers and purchase approvals" },
+  "EHS Approver": { slug: "ehs-approver", short: "EHS", blurb: "Safety approvals and approved SOPs" },
+  "VP Manufacturing": { slug: "vp-manufacturing", short: "VP", blurb: "Results across all plants; P1 overrides" },
+  "Plant Head": { slug: "plant-head", short: "PH", blurb: "Plant results, view only" },
+  "Product Owner": { slug: "product-owner", short: "PO", blurb: "Model health, thresholds and the platform" },
+  "IT/OT Admin": { slug: "it-ot-admin", short: "IT", blurb: "Networks, integrations and system health" },
+};
