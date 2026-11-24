@@ -49,9 +49,9 @@ Runs on every push and pull request (and on demand from the Actions tab):
 | **Backend tests** | Python 3.11; the full test suite, which starts the unmodified instructor mock API with a test key. |
 | **Frontend build** | Node 22; type check and production build. The built site is kept as the `web-app-dist` artifact. |
 | **Images + smoke test** | Builds the three containers (instructor mock API, backend, nginx web app), starts the stack with `docker compose`, and requires `scripts/health_check.py` to report `RESULT: READY` and the web app and API to answer through nginx. |
-| **Publish (deploy)** | On pushes to `main` only: pushes the images to GitHub Container Registry as `ghcr.io/<owner>/vantara-{mock-api,backend,frontend}`, tagged with the commit SHA and `latest`. Uses only the built-in `GITHUB_TOKEN`. |
+| **Release bundle (deploy)** | On pushes to `main` only, after everything above passed: publishes `vantara-release-<commit>` as a run artifact (built web app, `docker-compose.yml`, `nginx.conf`, `VERSION.txt`, smoke-test report), kept 30 days. Download it from the run's page in the Actions tab. |
 
-Run the published images on any Docker host: set `IMAGE_PREFIX=ghcr.io/<owner>/vantara`, `IMAGE_TAG=latest` (or a commit SHA) and the two API keys, then `docker compose pull && docker compose up -d`. The stages are gated: images are only built and published if tests and the frontend build pass.
+Deploy on any Docker host from the bundle's commit: check out that commit, set `API_KEY` and `MOCK_API_KEY`, then `docker compose up -d --build`. Images are not pushed to a container registry: private package storage on the free GitHub plan (~500 MB) cannot hold them, and public images would expose the private code and the instructor data. The stages are gated: the bundle is only published if tests, the frontend build and the smoke test pass.
 
 ---
 

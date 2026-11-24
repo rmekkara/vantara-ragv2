@@ -2,8 +2,9 @@
 #   CI  (every push and pull request): backend test suite, frontend type check + production build.
 #   CD  (after CI passes): build the three container images, start the full stack with Docker Compose and
 #       smoke-test it (health check must report READY, web app and API must answer through nginx);
-#       on pushes to main, publish the images to GitHub Container Registry (ghcr.io/<owner>/vantara-<service>), tagged with the
-#       commit SHA and "latest". Uses only the built-in GITHUB_TOKEN; no other secrets.
+#       on pushes to main, publish a release bundle (built web app, compose file, nginx config, version and
+#       smoke-test report) as a run artifact. Images are not pushed to a registry: private package storage on
+#       the free plan (~500 MB) cannot hold them, and public images would expose the private code and data.
 name: CI/CD
 
 on:
@@ -62,22 +63,16 @@ jobs:
           retention-days: 14
 
   images:
-    name: Build, smoke-test and publish images
+    name: Build and smoke-test images, publish release bundle
     needs: [backend, frontend]
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions:
-      contents: read
-      packages: write
     env:
       API_KEY: ci-smoke-key
       MOCK_API_KEY: ci-smoke-key
       IMAGE_TAG: ${{ github.sha }}
-      IMAGE_SOURCE: https://github.com/${{ github.repository }}  # links the packages to this repo so GITHUB_TOKEN may publish them
     steps:
       - uses: actions/checkout@v4
-      - name: Image prefix (ghcr.io/<owner>/vantara, lower case; images are vantara-<service>)
-        run: echo "IMAGE_PREFIX=ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/vantara" >> "$GITHUB_ENV"
       - name: Build images
         run: docker compose build
       - name: Start the full stack
@@ -102,20 +97,34 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose down -v
-      - name: Log in to GitHub Container Registry
+      # ---- deploy: release bundle (main only, and only because everything above passed)
+      - name: Fetch the built web app
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: docker/login-action@v3
+        uses: actions/download-artifact@v4
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Publish images (commit SHA and latest)
+          name: web-app-dist
+          path: release/web
+      - name: Assemble the release bundle
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          for svc in mock-api backend frontend; do
-            img="$IMAGE_PREFIX-$svc"
-            docker push "$img:$IMAGE_TAG"
-            docker tag "$img:$IMAGE_TAG" "$img:latest"
-            docker push "$img:latest"
-            echo "published $img:$IMAGE_TAG and :latest" >> "$GITHUB_STEP_SUMMARY"
-          done
+          cp docker-compose.yml release/
+          cp frontend/nginx.conf release/
+          cp health.txt release/smoke-test.txt
+          cat > release/VERSION.txt <<EOF
+          Vantara Predictive Maintenance - release bundle
+          commit:   ${{ github.sha }}
+          built:    $(date -u +%Y-%m-%dT%H:%M:%SZ)
+          run:      ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          checks:   backend tests, frontend build, container build, full-stack smoke test - all passed
+          contents: web/ (production web app), docker-compose.yml, nginx.conf, smoke-test.txt
+          deploy:   check out this commit, set API_KEY and MOCK_API_KEY, then: docker compose up -d --build
+          EOF
+          sed -i 's/^          //' release/VERSION.txt
+          { echo "### Release bundle"; echo; echo '```'; cat release/VERSION.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish the release bundle
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: vantara-release-${{ github.sha }}
+          path: release
+          retention-days: 30

@@ -1,14 +1,11 @@
 # Containerised run of the full stack: instructor mock API, backend, and the production web app (nginx).
 # Local:  docker compose up --build        then open http://localhost:5173
-# CI/CD builds these same images, smoke-tests this file, and publishes the images to GitHub Container Registry
-# (ghcr.io/<owner>/vantara-{mock-api,backend,frontend}); the source label links each package to the repository.
+# CI/CD builds these same images and smoke-tests this file on every push.
 # API_KEY and MOCK_API_KEY must match (both come from .env locally, from the workflow in CI).
 services:
   mock-api:
     build:
       context: ./provided        # instructor Dockerfile, unmodified
-      labels:
-        org.opencontainers.image.source: ${IMAGE_SOURCE:-}
     image: ${IMAGE_PREFIX:-vantara}-mock-api:${IMAGE_TAG:-local}
     environment:
       API_KEY: ${API_KEY}
@@ -16,8 +13,6 @@ services:
   backend:
     build:
       context: ./backend
-      labels:
-        org.opencontainers.image.source: ${IMAGE_SOURCE:-}
     image: ${IMAGE_PREFIX:-vantara}-backend:${IMAGE_TAG:-local}
     environment:
       MOCK_API_BASE_URL: http://mock-api:8000
@@ -37,8 +32,6 @@ services:
   frontend:
     build:
       context: ./frontend
-      labels:
-        org.opencontainers.image.source: ${IMAGE_SOURCE:-}
     image: ${IMAGE_PREFIX:-vantara}-frontend:${IMAGE_TAG:-local}
     ports: ["5173:80"]
     depends_on: [backend]
