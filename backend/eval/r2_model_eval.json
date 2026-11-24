@@ -1,0 +1,17 @@
+{
+  "model": "R2 anomaly model (score.py)",
+  "reported_by": "R2 (Rajeev)",
+  "source": "Threshold and cost parameters.docx, received 2026-11-24",
+  "method": "Chronological 70/30 split; pilot failures only",
+  "thresholds": {"low_below": 0.55, "medium_from": 0.55, "high_from": 0.85, "selected_evaluation_threshold": 0.85},
+  "pilot_failures_backtested": 23,
+  "test_failures": 5,
+  "test_failures_detected_24h_early": 1,
+  "early_24h_rate": 0.20,
+  "target_24h_rate": 0.70,
+  "meets_target": false,
+  "hourly_recall": 0.123,
+  "hourly_precision": 0.0694,
+  "hourly_false_positive_rate": 0.0068,
+  "note": "Reported as delivered, not re-run here. Measured on 5 test-period failures, so one failure moves the rate by 20 points. Not directly comparable with the stand-in back-test, which scores all 35 labelled failures."
+}

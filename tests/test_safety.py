@@ -76,3 +76,14 @@ def test_agents_do_not_import_write_functions():
         src = py.read_text(encoding="utf-8")
         for w in ("_create_draft", "_patch(", "_reserve(", "_transfer(", "_create(", "_decision(", "_maintenance_request("):
             assert w not in src, f"{py.name} references write function {w}"
+
+
+def test_technician_names_masked_before_model_calls():
+    """Privacy target N6: names leave the repair history before any diagnosis (model) call."""
+    from app.agents.diagnosis import mask_people
+    rows = [{"wo_number": "WO-1", "technician": "Sunil M", "work_notes": "Sunil M replaced the bearing; sunil m checked runout."},
+            {"wo_number": "WO-2", "technician": "Anil P", "approved_by": "R. Rao", "work_notes": "Pump swapped."}]
+    out = mask_people(rows)
+    assert all("technician" not in r and "approved_by" not in r for r in out)
+    assert "Sunil" not in out[0]["work_notes"] and "sunil" not in out[0]["work_notes"]
+    assert out[0]["work_notes"].count("[PERSON]") == 2

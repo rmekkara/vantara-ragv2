@@ -1,14 +1,15 @@
+import { ViewLink } from "../components/ViewLink";
 import { Boxes, Package, Route } from "../components/icons";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { inrShort, useApi } from "../api";
-import MachinePicker from "../components/MachinePicker";
+import MachinePicker, { useScopedMachine } from "../components/MachinePicker";
 import { Swap } from "../components/motion";
 import { PartsJourney } from "../components/viz";
 import { Badge, CardHead, Empty, Err, PageHead, PageSkeleton } from "../components/ui";
 
 export default function Spares() {
-  const [machine, setMachine] = useState("P2-IMM-02");
+  const [machine, setMachine] = useScopedMachine(null, "P2-IMM-02");
   const { data, error } = useApi<any>(machine ? `/api/spares/${machine}` : null, 15000);
   const plant = data?.machine?.plant;
   return (
@@ -45,7 +46,7 @@ export default function Spares() {
             </div>
             {data.workflow_plans.map((w: any) => (
               <div className="panel" key={w.workflow_id}>
-                <CardHead title={<>Routing · <Link className="id" to={`/workflows/${w.workflow_id}`}>{w.workflow_id}</Link></>} icon={Route} />
+                <CardHead title={<>Routing · <ViewLink className="id" to={`/workflows/${w.workflow_id}`}>{w.workflow_id}</ViewLink></>} icon={Route} />
                 {w.plan.map((r: any) => <div key={r.part_number} style={{ marginBottom: 12 }}><span className="id">{r.part_number}</span> <span className="small muted">{r.description}</span><PartsJourney row={r} /></div>)}
               </div>
             ))}

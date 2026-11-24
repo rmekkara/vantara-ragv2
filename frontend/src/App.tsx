@@ -9,6 +9,7 @@ import { fmtTs, scopeLabel, setIdentity, signOut, useApi, useIdentity, useSessio
 import { PERSONAS, ROLE_GATES, ROLE_INFO, Role, View, canView, viewForPath } from "./roles";
 import { Avatar } from "./components/Avatar";
 import { Wordmark } from "./components/Logo";
+import { BladeArt } from "./components/Art";
 import { Page, Presence, Swap } from "./components/motion";
 import { ConfirmProvider, Popover, ToastProvider } from "./components/overlays";
 import { ErrorBoundary } from "./components/ui";
@@ -80,7 +81,12 @@ function Sidebar({ pending }: { pending: number }) {
           ))}
         </nav>
       </LayoutGroup>
-      <div className="sidebar-foot"><ShieldCheck size={13} /><span>Advisory only. No machine, PLC or SCADA control. Every enterprise write passes the controlled Action Layer.</span></div>
+      <div className="sidebar-card">
+        <b>Advisory only</b>
+        <span>Never controls a machine. Every write is approved and audited.</span>
+        <BladeArt className="sidebar-art" />
+        {canView(role, "audit") && <Link to="/audit" className="sidebar-card-cta"><button className="primary"><ShieldCheck size={14} />Audit trail</button></Link>}
+      </div>
     </aside>
   );
 }
@@ -152,10 +158,10 @@ function Toolbar() {
   return (
     <header className="toolbar">
       <span className="chip"><Clock size={14} /><span className="chip-label opt">Sim clock</span><b><Swap k={clock ?? "-"} inline>{clock ? `${day} ${fmtTs(clock).slice(5)}` : "–"}</Swap></b></span>
-      <span className={`chip ${p2off ? "warn" : p2off === false ? "ok" : ""}`}><span className="live-dot" /><span className="chip-label">Plant 2</span><b><Swap k={p2} inline>{p2}</Swap></b></span>
-      <span className={`chip ${apiUp === "UP" ? "ok" : apiUp ? "bad" : ""}`}><Server size={14} /><span className="chip-label">Enterprise APIs</span><b><Swap k={apiUp ?? "-"} inline>{apiUp === "UP" ? "Up" : apiUp ?? "–"}</Swap></b></span>
+      <span className={`chip live ${p2off ? "warn" : p2off === false ? "ok" : ""}`}><span className="live-dot" /><span className="chip-label keep">Plant 2</span><b><Swap k={p2} inline>{p2}</Swap></b></span>
+      <span className={`chip live ${apiUp === "UP" ? "ok" : apiUp ? "bad" : ""}`} title="Enterprise APIs"><Server size={14} /><span className="chip-label keep">APIs</span><b><Swap k={apiUp ?? "-"} inline>{apiUp === "UP" ? "Up" : apiUp ?? "–"}</Swap></b></span>
       <span className="chip pilot"><Radio size={14} /><span className="chip-label">Pilot</span><b>IMM + VMC</b></span>
-      {id.plant && <span className="chip"><Factory size={14} /><span className="chip-label opt">Your plant</span><b>{id.plant}</b></span>}
+      {id.plant && <span className="chip plant-chip"><Factory size={14} /><span className="chip-label opt">Your plant</span><b>{id.plant}</b></span>}
       <span className="spacer" />
       <SoundToggle />
       <RoleMenu />

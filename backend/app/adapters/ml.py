@@ -99,9 +99,16 @@ class BaselineZScoreScorer:
                         model_version=self.version, evaluated_at=as_of.isoformat(), is_stub=True)
 
 
+def r2_risk(anomaly: float) -> str:
+    """R2's thresholds (score.py): LOW < 0.55 <= MEDIUM < 0.85 <= HIGH. Configurable in Settings."""
+    s = db.get_settings()
+    return "HIGH" if anomaly >= float(s["r2_anomaly_high"]) else "MEDIUM" if anomaly >= float(s["r2_anomaly_medium"]) else "LOW"
+
+
 class HttpMLAdapter:
     """Contract-only client for R2's ML service. POST {ML_SERVICE_URL}/score
-    with {machine_id, as_of, readings} -> MLResult JSON."""
+    with {machine_id, as_of, readings} -> MLResult JSON. The app re-derives `risk` from
+    `anomaly_score` with R2's documented thresholds, so the workflow gate always matches them."""
     name = "http"
 
     def __init__(self, url: str):
@@ -115,7 +122,9 @@ class HttpMLAdapter:
             r.raise_for_status()
         except httpx.HTTPError as e:
             raise MLUnavailable(f"ML service unavailable: {type(e).__name__}") from e
-        return MLResult(**{"evaluated_at": as_of.isoformat(), **r.json()})
+        out = MLResult(**{"evaluated_at": as_of.isoformat(), **r.json()})
+        out.risk = r2_risk(out.anomaly_score)
+        return out
 
 
 _OVERRIDE: MLAdapter | None = None

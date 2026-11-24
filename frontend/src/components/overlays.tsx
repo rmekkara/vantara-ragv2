@@ -1,32 +1,74 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { sfx } from "../sfx";
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from "./icons";
-import { ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { ReactNode, createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { dur, ease, popover } from "../design/motion";
 
 /* ------------------------------------------------------------------ Popover (menus, listbox) */
+/** Menus and listboxes. Drawn at the top level of the page (portal, fixed position) against the element that
+    opened it, so no clipping container (toolbar, table panel) can cut it off. Opens below, flips above when there
+    is more room there, stays inside the window, and scrolls internally if it is taller than the space. */
+const GAP = 6, EDGE = 8;
+type Place = { left: number; top?: number; bottom?: number; maxHeight: number; up: boolean };
+
 export function Popover({ open, onClose, children, align = "right", width }: { open: boolean; onClose: () => void; children: ReactNode; align?: "left" | "right"; width?: number }) {
+  const anchor = useRef<HTMLSpanElement>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<Place | null>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose; // parents pass inline handlers; keep the effect keyed on `open` only
+
+  const measure = useCallback(() => {
+    const host = anchor.current?.parentElement;
+    if (!host) return;
+    const r = host.getBoundingClientRect();
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const w = Math.min(width ?? ref.current?.offsetWidth ?? 240, vw - 2 * EDGE);
+    const h = ref.current?.scrollHeight ?? 0;
+    const below = vh - r.bottom - GAP - EDGE, above = r.top - GAP - EDGE;
+    const up = h > below && above > below;
+    let left = align === "right" ? r.right - w : r.left;
+    left = Math.max(EDGE, Math.min(left, vw - w - EDGE));
+    setPlace(up ? { left, bottom: vh - r.top + GAP, maxHeight: above, up } : { left, top: r.bottom + GAP, maxHeight: below, up });
+  }, [align, width]);
+
+  useLayoutEffect(() => { if (open) measure(); else setPlace(null); }, [open, measure]);
   useEffect(() => {
     if (!open) return;
-    const onDoc = (e: MouseEvent) => { if (ref.current && !ref.current.parentElement?.contains(e.target as Node)) closeRef.current(); };
+    const inside = (t: Node) => ref.current?.contains(t) || anchor.current?.parentElement?.contains(t);
+    const onDoc = (e: MouseEvent) => { if (!inside(e.target as Node)) closeRef.current(); };
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeRef.current(); };
+    const onMove = () => measure();
     document.addEventListener("mousedown", onDoc);
     document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); };
-  }, [open]);
+    window.addEventListener("resize", onMove);
+    window.addEventListener("scroll", onMove, true); // capture: any scrolling container moves the anchor
+    const ro = new ResizeObserver(onMove);
+    if (ref.current) ro.observe(ref.current);
+    return () => {
+      document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onMove); window.removeEventListener("scroll", onMove, true); ro.disconnect();
+    };
+  }, [open, measure]);
+
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div ref={ref} className="popover" {...popover}
-          style={{ top: "calc(100% + 6px)", [align]: 0, width, transformOrigin: align === "right" ? "top right" : "top left" }}>
-          {children}
-        </motion.div>
+    <>
+      <span ref={anchor} hidden />
+      {createPortal(
+        <AnimatePresence>
+          {open && (
+            <motion.div ref={ref} className="popover" {...popover}
+              style={{ position: "fixed", left: place?.left ?? -9999, top: place?.top, bottom: place?.bottom, width, maxHeight: place?.maxHeight,
+                overflowY: "auto", visibility: place ? "visible" : "hidden",
+                transformOrigin: `${place?.up ? "bottom" : "top"} ${align === "right" ? "right" : "left"}` }}>
+              {children}
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body,
       )}
-    </AnimatePresence>
+    </>
   );
 }
 
@@ -75,19 +117,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 /* ------------------------------------------------------------------ Confirm dialog */
-type ConfirmOpts = { title: string; body: string; confirmLabel?: string; tone?: "danger" | "default"; icon?: ReactNode };
+type ConfirmOpts = { title: string; body: string; confirmLabel?: string; cancelLabel?: string; tone?: "danger" | "default"; icon?: ReactNode };
 const ConfirmCtx = createContext<(o: ConfirmOpts) => Promise<boolean>>(async () => false);
 export const useConfirm = () => useContext(ConfirmCtx);
 
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<(ConfirmOpts & { resolve: (v: boolean) => void }) | null>(null);
   const confirmBtn = useRef<HTMLButtonElement>(null);
+  const cancelBtn = useRef<HTMLButtonElement>(null);
   const ask = useCallback((o: ConfirmOpts) => new Promise<boolean>((resolve) => setState({ ...o, resolve })), []);
   const close = (v: boolean) => { state?.resolve(v); setState(null); };
   useEffect(() => {
     if (!state) return;
     const prev = document.activeElement as HTMLElement | null;
-    setTimeout(() => confirmBtn.current?.focus(), 30);
+    // destructive dialogs start on the safe button, so Enter never destroys anything by accident
+    setTimeout(() => (state.tone === "danger" ? cancelBtn : confirmBtn).current?.focus(), 30);
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(false); };
     document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("keydown", onKey); prev?.focus(); };
@@ -107,7 +151,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                 <h2 id="dlg-title">{state.title}</h2>
                 <p>{state.body}</p>
                 <div className="actions">
-                  <button onClick={() => close(false)}>Cancel</button>
+                  <button ref={cancelBtn} onClick={() => close(false)}>{state.cancelLabel ?? "Cancel"}</button>
                   <button ref={confirmBtn} className={state.tone === "danger" ? "danger" : "primary"} onClick={() => close(true)}>{state.confirmLabel ?? "Confirm"}</button>
                 </div>
               </motion.div>

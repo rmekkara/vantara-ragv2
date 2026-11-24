@@ -196,15 +196,32 @@ def setting(key: str) -> Any:
 
 
 def update_settings(values: dict[str, Any]) -> dict[str, Any]:
+    from .config import RISK_LEVELS, SETTING_LIMITS, SETTING_ORDER
     unknown = set(values) - set(DEFAULT_SETTINGS)
     if unknown:
         raise KeyError(f"Unknown settings: {sorted(unknown)}")
+    clean: dict[str, Any] = {}
+    for k, v in values.items():
+        default = DEFAULT_SETTINGS[k]
+        if isinstance(default, bool):
+            if not isinstance(v, bool):
+                raise ValueError(f"{k} must be true or false")
+        elif isinstance(default, (int, float)):
+            if isinstance(v, bool) or v is None or v == "":
+                raise ValueError(f"{k} needs a number")
+            v = type(default)(float(v)) if isinstance(default, int) else float(v)
+            lo, hi = SETTING_LIMITS.get(k, (float("-inf"), float("inf")))
+            if not lo <= v <= hi:
+                raise ValueError(f"{k} must be between {lo:g} and {hi:g} (got {v:g})")
+        elif k == "actionable_risk_levels":
+            if not isinstance(v, list) or not v or any(x not in RISK_LEVELS for x in v):
+                raise ValueError(f"actionable_risk_levels must be a non-empty list of {', '.join(RISK_LEVELS)}")
+        clean[k] = v
+    merged = {**get_settings(), **clean}
+    for a, b in SETTING_ORDER:
+        if float(merged[a]) >= float(merged[b]):
+            raise ValueError(f"{a} ({merged[a]:g}) must be lower than {b} ({merged[b]:g})")
     with tx() as c:
-        for k, v in values.items():
-            default = DEFAULT_SETTINGS[k]
-            if isinstance(default, bool):
-                v = bool(v)
-            elif isinstance(default, (int, float)) and not isinstance(default, bool):
-                v = type(default)(v)
+        for k, v in clean.items():
             c.execute("INSERT OR REPLACE INTO app_settings(key, value_json) VALUES (?, ?)", (k, json.dumps(v)))
     return get_settings()

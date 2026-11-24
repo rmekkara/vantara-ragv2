@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import "./design/tokens.css";
 import "./design/material.css";
+import "./design/studio.css";
 import { installMaterialEffects } from "./design/liquid";
 
 installMaterialEffects();

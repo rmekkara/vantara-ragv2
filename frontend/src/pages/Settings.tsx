@@ -51,7 +51,7 @@ export default function Settings() {
                     <label style={{ minWidth: 0 }} htmlFor={`set-${k}`}><div style={{ fontWeight: 500 }}>{k.replace(/_/g, " ")}</div><div className="small muted">{s.descriptions[k]}</div></label>
                     {typeof v === "boolean" ? <input id={`set-${k}`} type="checkbox" checked={v} disabled={!canEdit} onChange={(e) => setVals({ ...vals, [k]: e.target.checked })} />
                       : Array.isArray(v) ? <input id={`set-${k}`} style={{ width: 150 }} disabled={!canEdit} value={v.join(",")} onChange={(e) => setVals({ ...vals, [k]: e.target.value.split(",").map((x) => x.trim()).filter(Boolean) })} />
-                      : <input id={`set-${k}`} type="number" step="any" style={{ width: 100, textAlign: "right" }} disabled={!canEdit} value={v} onChange={(e) => setVals({ ...vals, [k]: Number(e.target.value) })} />}
+                      : <input id={`set-${k}`} type="number" step="any" style={{ width: 100, textAlign: "right" }} disabled={!canEdit} value={v} onChange={(e) => setVals({ ...vals, [k]: e.target.value === "" ? "" : Number(e.target.value) })} />}
                   </div>
                 ))}
                 <div className="row" style={{ marginTop: 12 }}>

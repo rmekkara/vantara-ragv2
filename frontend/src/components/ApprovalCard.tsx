@@ -1,3 +1,4 @@
+import { ViewLink } from "./ViewLink";
 import { motion } from "framer-motion";
 import { Check, ShieldAlert, ShieldCheck, X, Zap } from "./icons";
 import { useState } from "react";
@@ -46,7 +47,7 @@ export default function ApprovalCard({ a, onDone }: { a: any; onDone?: () => voi
         <div className="row"><Badge s={a.status} /><span className="badge b-muted">{a.required_role}</span><span className="id small muted">{a.approval_id}</span></div>
       </div>
       <div className="small muted" style={{ marginBottom: 8 }}>
-        {a.workflow_id.startsWith("MW-") ? <Link className="id" to={`/workflows/${a.workflow_id}`}>{a.workflow_id}</Link> : <span className="id">{a.workflow_id}</span>}
+        {a.workflow_id.startsWith("MW-") ? <ViewLink className="id" to={`/workflows/${a.workflow_id}`}>{a.workflow_id}</ViewLink> : <span className="id">{a.workflow_id}</span>}
         {" · "}<span className="id">{a.machine_id}</span>{" · requested "}{fmtTs(a.requested_at)}{" · expires "}{fmtTs(a.expires_at)}
       </div>
       <div style={{ fontSize: 13.5 }}>{a.reason}</div>

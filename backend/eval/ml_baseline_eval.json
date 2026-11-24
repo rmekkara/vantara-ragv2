@@ -1,6 +1,6 @@
 {
   "model_version": "STUB-baseline-zscore-0.1",
-  "generated_at": "2026-11-23T04:41:07+00:00",
+  "generated_at": "2026-11-24T13:30:57+00:00",
   "failures": 35,
   "detected_24h_early": 16,
   "early_24h_rate": 0.457,
@@ -14,322 +14,561 @@
   "target_24h_rate": 0.7,
   "meets_target": false,
   "adapter_spot_check_agreement": "120/120",
-  "definition": "HIGH = anomaly >= anomaly_high (0.70). Early = any HIGH in [T-72h, T-24h]. FPR over labelled-year machine-hours not within 7 d before / 3 d after a labelled failure. Precision = alert episodes followed by a failure within 72 h.",
+  "early_24h": {
+    "all": {
+      "failures": 35,
+      "detected": 16,
+      "rate": 0.457,
+      "lost_hours": 484.0,
+      "lost_hours_detected": 307.5,
+      "lost_hours_rate": 0.635
+    },
+    "pilot": {
+      "failures": 23,
+      "detected": 10,
+      "rate": 0.435,
+      "lost_hours": 313.4,
+      "lost_hours_detected": 199.9,
+      "lost_hours_rate": 0.638
+    }
+  },
+  "alert_precision_7d": {
+    "all": {
+      "alert_episodes": 84,
+      "followed_by_failure": 34,
+      "precision": 0.405
+    },
+    "pilot": {
+      "alert_episodes": 52,
+      "followed_by_failure": 21,
+      "precision": 0.404
+    }
+  },
+  "at_r2_threshold": {
+    "anomaly_high": 0.85,
+    "early_24h": {
+      "all": {
+        "failures": 35,
+        "detected": 15,
+        "rate": 0.429,
+        "lost_hours": 484.0,
+        "lost_hours_detected": 286.4,
+        "lost_hours_rate": 0.592
+      },
+      "pilot": {
+        "failures": 23,
+        "detected": 9,
+        "rate": 0.391,
+        "lost_hours": 313.4,
+        "lost_hours_detected": 178.8,
+        "lost_hours_rate": 0.571
+      }
+    },
+    "alert_precision_7d": {
+      "all": {
+        "alert_episodes": 45,
+        "followed_by_failure": 32,
+        "precision": 0.711
+      },
+      "pilot": {
+        "alert_episodes": 27,
+        "followed_by_failure": 20,
+        "precision": 0.741
+      }
+    },
+    "note": "R2's HIGH threshold (0.85) applied to the stub's score, for comparison only. R2's own model is evaluated by R2."
+  },
+  "definition": "HIGH = anomaly >= anomaly_high (0.7). Early = any HIGH in [T-72h, T-24h]. FPR over labelled-year machine-hours not within 7 d before / 3 d after a labelled failure. Precision = alert episodes followed by a failure within 72 h; alert_precision_7d uses 7 days (the deck's trust measure). Lost hours = downtime_hours in failure_labels.csv.",
   "per_failure": [
     {
       "failure_id": "F-023",
       "machine_id": "P1-GRIND-01",
+      "machine_class": "GRIND",
+      "pilot": false,
       "failure_mode": "SPINDLE_BEARING_WEAR",
       "failure_time": "2026-05-02T20:00:00+05:30",
+      "downtime_hours": 15.9,
+      "downtime_cost_inr": 3545700,
       "first_high_hours_before": 55.0,
       "detected_24h_early": true,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": true
     },
     {
       "failure_id": "F-033",
       "machine_id": "P1-GRIND-02",
+      "machine_class": "GRIND",
+      "pilot": false,
       "failure_mode": "HYDRAULIC_PUMP_WEAR",
       "failure_time": "2026-10-08T08:00:00+05:30",
+      "downtime_hours": 25.4,
+      "downtime_cost_inr": 4597400,
       "first_high_hours_before": 72.0,
       "detected_24h_early": true,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": true
     },
     {
       "failure_id": "F-001",
       "machine_id": "P1-IMM-02",
+      "machine_class": "IMM",
+      "pilot": true,
       "failure_mode": "HYDRAULIC_PUMP_WEAR",
       "failure_time": "2025-11-19T10:00:00+05:30",
+      "downtime_hours": 26.0,
+      "downtime_cost_inr": 10946000,
       "first_high_hours_before": 50.0,
       "detected_24h_early": true,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": true
     },
     {
       "failure_id": "F-011",
       "machine_id": "P1-IMM-02",
+      "machine_class": "IMM",
+      "pilot": true,
       "failure_mode": "HYDRAULIC_PUMP_WEAR",
       "failure_time": "2026-02-08T20:00:00+05:30",
+      "downtime_hours": 29.8,
+      "downtime_cost_inr": 12545800,
       "first_high_hours_before": 71.0,
       "detected_24h_early": true,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": true
     },
     {
       "failure_id": "F-031",
       "machine_id": "P1-IMM-03",
+      "machine_class": "IMM",
+      "pilot": true,
       "failure_mode": "HEATER_BAND_FAILURE",
       "failure_time": "2026-09-27T03:00:00+05:30",
+      "downtime_hours": 5.8,
+      "downtime_cost_inr": 2644800,
       "first_high_hours_before": null,
       "detected_24h_early": false,
-      "detected_72h": false
+      "detected_72h": false,
+      "detected_24h_early_at_r2_threshold": false
     },
     {
       "failure_id": "F-020",
       "machine_id": "P1-TURN-02",
+      "machine_class": "TURN",
+      "pilot": false,
       "failure_mode": "ELECTRICAL_TRIP",
       "failure_time": "2026-04-10T12:00:00+05:30",
+      "downtime_hours": 5.1,
+      "downtime_cost_inr": 1402500,
       "first_high_hours_before": null,
       "detected_24h_early": false,
-      "detected_72h": false
+      "detected_72h": false,
+      "detected_24h_early_at_r2_threshold": false
     },
     {
       "failure_id": "F-007",
       "machine_id": "P1-TURN-04",
+      "machine_class": "TURN",
+      "pilot": false,
       "failure_mode": "COOLANT_PUMP_FAILURE",
       "failure_time": "2026-01-14T08:00:00+05:30",
+      "downtime_hours": 5.7,
+      "downtime_cost_inr": 1772700,
       "first_high_hours_before": 13.0,
       "detected_24h_early": false,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": false
     },
     {
       "failure_id": "F-026",
       "machine_id": "P1-TURN-05",
+      "machine_class": "TURN",
+      "pilot": false,
       "failure_mode": "SPINDLE_BEARING_WEAR",
       "failure_time": "2026-07-04T19:00:00+05:30",
+      "downtime_hours": 17.0,
+      "downtime_cost_inr": 4862000,
       "first_high_hours_before": 72.0,
       "detected_24h_early": true,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": true
     },
     {
       "failure_id": "F-019",
       "machine_id": "P1-VMC-01",
+      "machine_class": "VMC",
+      "pilot": true,
       "failure_mode": "SPINDLE_BEARING_WEAR",
       "failure_time": "2026-03-28T14:00:00+05:30",
+      "downtime_hours": 11.4,
+      "downtime_cost_inr": 4468800,
       "first_high_hours_before": 72.0,
       "detected_24h_early": true,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": true
     },
     {
       "failure_id": "F-008",
       "machine_id": "P1-VMC-02",
+      "machine_class": "VMC",
+      "pilot": true,
       "failure_mode": "ELECTRICAL_TRIP",
       "failure_time": "2026-01-25T10:00:00+05:30",
+      "downtime_hours": 2.7,
+      "downtime_cost_inr": 1142100,
       "first_high_hours_before": null,
       "detected_24h_early": false,
-      "detected_72h": false
+      "detected_72h": false,
+      "detected_24h_early_at_r2_threshold": false
     },
     {
       "failure_id": "F-027",
       "machine_id": "P1-VMC-02",
+      "machine_class": "VMC",
+      "pilot": true,
       "failure_mode": "SERVO_DRIVE_OVERHEAT",
       "failure_time": "2026-07-23T11:00:00+05:30",
+      "downtime_hours": 9.6,
+      "downtime_cost_inr": 4060800,
       "first_high_hours_before": 4.0,
       "detected_24h_early": false,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": false
     },
     {
       "failure_id": "F-021",
       "machine_id": "P1-VMC-05",
+      "machine_class": "VMC",
+      "pilot": true,
       "failure_mode": "SPINDLE_BEARING_WEAR",
       "failure_time": "2026-04-25T17:00:00+05:30",
+      "downtime_hours": 15.4,
+      "downtime_cost_inr": 6067600,
       "first_high_hours_before": 72.0,
       "detected_24h_early": true,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": true
     },
     {
       "failure_id": "F-017",
       "machine_id": "P1-VMC-06",
+      "machine_class": "VMC",
+      "pilot": true,
       "failure_mode": "SPINDLE_BEARING_WEAR",
       "failure_time": "2026-03-07T18:00:00+05:30",
+      "downtime_hours": 18.7,
+      "downtime_cost_inr": 8433700,
       "first_high_hours_before": null,
       "detected_24h_early": false,
-      "detected_72h": false
+      "detected_72h": false,
+      "detected_24h_early_at_r2_threshold": false
     },
     {
       "failure_id": "F-013",
       "machine_id": "P2-GRIND-01",
+      "machine_class": "GRIND",
+      "pilot": false,
       "failure_mode": "HYDRAULIC_PUMP_WEAR",
       "failure_time": "2026-02-16T21:00:00+05:30",
+      "downtime_hours": 30.9,
+      "downtime_cost_inr": 5500200,
       "first_high_hours_before": 1.0,
       "detected_24h_early": false,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": false
     },
     {
       "failure_id": "F-015",
       "machine_id": "P2-IMM-01",
+      "machine_class": "IMM",
+      "pilot": true,
       "failure_mode": "HYDRAULIC_PUMP_WEAR",
       "failure_time": "2026-03-05T20:00:00+05:30",
+      "downtime_hours": 21.1,
+      "downtime_cost_inr": 8840900,
       "first_high_hours_before": 32.0,
       "detected_24h_early": true,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": false
     },
     {
       "failure_id": "F-030",
       "machine_id": "P2-IMM-01",
+      "machine_class": "IMM",
+      "pilot": true,
       "failure_mode": "HEATER_BAND_FAILURE",
       "failure_time": "2026-09-22T07:00:00+05:30",
+      "downtime_hours": 9.5,
+      "downtime_cost_inr": 3980500,
       "first_high_hours_before": null,
       "detected_24h_early": false,
-      "detected_72h": false
+      "detected_72h": false,
+      "detected_24h_early_at_r2_threshold": false
     },
     {
       "failure_id": "F-010",
       "machine_id": "P2-IMM-02",
+      "machine_class": "IMM",
+      "pilot": true,
       "failure_mode": "HYDRAULIC_PUMP_WEAR",
       "failure_time": "2026-02-06T06:00:00+05:30",
+      "downtime_hours": 22.7,
+      "downtime_cost_inr": 9829100,
       "first_high_hours_before": 51.0,
       "detected_24h_early": true,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": true
     },
     {
       "failure_id": "F-028",
       "machine_id": "P2-IMM-02",
+      "machine_class": "IMM",
+      "pilot": true,
       "failure_mode": "ELECTRICAL_TRIP",
       "failure_time": "2026-08-03T12:00:00+05:30",
+      "downtime_hours": 4.1,
+      "downtime_cost_inr": 1775300,
       "first_high_hours_before": null,
       "detected_24h_early": false,
-      "detected_72h": false
+      "detected_72h": false,
+      "detected_24h_early_at_r2_threshold": false
     },
     {
       "failure_id": "F-025",
       "machine_id": "P2-TURN-01",
+      "machine_class": "TURN",
+      "pilot": false,
       "failure_mode": "COOLANT_PUMP_FAILURE",
       "failure_time": "2026-07-03T21:00:00+05:30",
+      "downtime_hours": 6.9,
+      "downtime_cost_inr": 2270100,
       "first_high_hours_before": 6.0,
       "detected_24h_early": false,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": false
     },
     {
       "failure_id": "F-022",
       "machine_id": "P2-TURN-04",
+      "machine_class": "TURN",
+      "pilot": false,
       "failure_mode": "SPINDLE_BEARING_WEAR",
       "failure_time": "2026-04-26T04:00:00+05:30",
+      "downtime_hours": 18.6,
+      "downtime_cost_inr": 5208000,
       "first_high_hours_before": 72.0,
       "detected_24h_early": true,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": true
     },
     {
       "failure_id": "F-005",
       "machine_id": "P2-VMC-01",
+      "machine_class": "VMC",
+      "pilot": true,
       "failure_mode": "COOLANT_PUMP_FAILURE",
       "failure_time": "2025-12-19T13:00:00+05:30",
+      "downtime_hours": 6.9,
+      "downtime_cost_inr": 2649600,
       "first_high_hours_before": 19.0,
       "detected_24h_early": false,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": false
     },
     {
       "failure_id": "F-034",
       "machine_id": "P2-VMC-02",
+      "machine_class": "VMC",
+      "pilot": true,
       "failure_mode": "SERVO_DRIVE_OVERHEAT",
       "failure_time": "2026-10-16T17:00:00+05:30",
+      "downtime_hours": 12.2,
+      "downtime_cost_inr": 4416400,
       "first_high_hours_before": 16.0,
       "detected_24h_early": false,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": false
     },
     {
       "failure_id": "F-012",
       "machine_id": "P2-VMC-03",
+      "machine_class": "VMC",
+      "pilot": true,
       "failure_mode": "SERVO_DRIVE_OVERHEAT",
       "failure_time": "2026-02-16T12:00:00+05:30",
+      "downtime_hours": 8.2,
+      "downtime_cost_inr": 3255400,
       "first_high_hours_before": 4.0,
       "detected_24h_early": false,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": false
     },
     {
       "failure_id": "F-003",
       "machine_id": "P2-VMC-04",
+      "machine_class": "VMC",
+      "pilot": true,
       "failure_mode": "SPINDLE_BEARING_WEAR",
       "failure_time": "2025-12-17T08:00:00+05:30",
+      "downtime_hours": 16.0,
+      "downtime_cost_inr": 6720000,
       "first_high_hours_before": 48.0,
       "detected_24h_early": true,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": true
     },
     {
       "failure_id": "F-002",
       "machine_id": "P3-GRIND-02",
+      "machine_class": "GRIND",
+      "pilot": false,
       "failure_mode": "SPINDLE_BEARING_WEAR",
       "failure_time": "2025-12-14T18:00:00+05:30",
+      "downtime_hours": 15.7,
+      "downtime_cost_inr": 2888800,
       "first_high_hours_before": 72.0,
       "detected_24h_early": true,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": true
     },
     {
       "failure_id": "F-009",
       "machine_id": "P3-IMM-01",
+      "machine_class": "IMM",
+      "pilot": true,
       "failure_mode": "HEATER_BAND_FAILURE",
       "failure_time": "2026-01-25T13:00:00+05:30",
+      "downtime_hours": 7.6,
+      "downtime_cost_inr": 2834800,
       "first_high_hours_before": null,
       "detected_24h_early": false,
-      "detected_72h": false
+      "detected_72h": false,
+      "detected_24h_early_at_r2_threshold": false
     },
     {
       "failure_id": "F-024",
       "machine_id": "P3-IMM-01",
+      "machine_class": "IMM",
+      "pilot": true,
       "failure_mode": "HEATER_BAND_FAILURE",
       "failure_time": "2026-05-20T12:00:00+05:30",
+      "downtime_hours": 10.0,
+      "downtime_cost_inr": 3730000,
       "first_high_hours_before": null,
       "detected_24h_early": false,
-      "detected_72h": false
+      "detected_72h": false,
+      "detected_24h_early_at_r2_threshold": false
     },
     {
       "failure_id": "F-016",
       "machine_id": "P3-IMM-02",
+      "machine_class": "IMM",
+      "pilot": true,
       "failure_mode": "HYDRAULIC_PUMP_WEAR",
       "failure_time": "2026-03-07T14:00:00+05:30",
+      "downtime_hours": 20.1,
+      "downtime_cost_inr": 8421900,
       "first_high_hours_before": 34.0,
       "detected_24h_early": true,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": true
     },
     {
       "failure_id": "F-014",
       "machine_id": "P3-IMM-03",
+      "machine_class": "IMM",
+      "pilot": true,
       "failure_mode": "HEATER_BAND_FAILURE",
       "failure_time": "2026-03-03T20:00:00+05:30",
+      "downtime_hours": 6.6,
+      "downtime_cost_inr": 2864400,
       "first_high_hours_before": null,
       "detected_24h_early": false,
-      "detected_72h": false
+      "detected_72h": false,
+      "detected_24h_early_at_r2_threshold": false
     },
     {
       "failure_id": "F-029",
       "machine_id": "P3-TURN-01",
+      "machine_class": "TURN",
+      "pilot": false,
       "failure_mode": "COOLANT_PUMP_FAILURE",
       "failure_time": "2026-08-16T20:00:00+05:30",
+      "downtime_hours": 5.6,
+      "downtime_cost_inr": 1702400,
       "first_high_hours_before": null,
       "detected_24h_early": false,
-      "detected_72h": false
+      "detected_72h": false,
+      "detected_24h_early_at_r2_threshold": false
     },
     {
       "failure_id": "F-004",
       "machine_id": "P3-TURN-02",
+      "machine_class": "TURN",
+      "pilot": false,
       "failure_mode": "SPINDLE_BEARING_WEAR",
       "failure_time": "2025-12-18T22:00:00+05:30",
+      "downtime_hours": 15.0,
+      "downtime_cost_inr": 4230000,
       "first_high_hours_before": 72.0,
       "detected_24h_early": true,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": true
     },
     {
       "failure_id": "F-032",
       "machine_id": "P3-TURN-03",
+      "machine_class": "TURN",
+      "pilot": false,
       "failure_mode": "COOLANT_PUMP_FAILURE",
       "failure_time": "2026-10-03T22:00:00+05:30",
+      "downtime_hours": 8.8,
+      "downtime_cost_inr": 2587200,
       "first_high_hours_before": null,
       "detected_24h_early": false,
-      "detected_72h": false
+      "detected_72h": false,
+      "detected_24h_early_at_r2_threshold": false
     },
     {
       "failure_id": "F-018",
       "machine_id": "P3-VMC-02",
+      "machine_class": "VMC",
+      "pilot": true,
       "failure_mode": "SERVO_DRIVE_OVERHEAT",
       "failure_time": "2026-03-21T21:00:00+05:30",
+      "downtime_hours": 11.6,
+      "downtime_cost_inr": 4094800,
       "first_high_hours_before": 9.0,
       "detected_24h_early": false,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": false
     },
     {
       "failure_id": "F-006",
       "machine_id": "P3-VMC-03",
+      "machine_class": "VMC",
+      "pilot": true,
       "failure_mode": "SPINDLE_BEARING_WEAR",
       "failure_time": "2026-01-08T00:00:00+05:30",
+      "downtime_hours": 17.6,
+      "downtime_cost_inr": 6969600,
       "first_high_hours_before": 53.0,
       "detected_24h_early": true,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": true
     },
     {
       "failure_id": "F-035",
       "machine_id": "P3-VMC-04",
+      "machine_class": "VMC",
+      "pilot": true,
       "failure_mode": "SPINDLE_BEARING_WEAR",
       "failure_time": "2026-10-28T15:00:00+05:30",
+      "downtime_hours": 19.8,
+      "downtime_cost_inr": 8533800,
       "first_high_hours_before": 55.0,
       "detected_24h_early": true,
-      "detected_72h": true
+      "detected_72h": true,
+      "detected_24h_early_at_r2_threshold": true
     }
   ]
 }

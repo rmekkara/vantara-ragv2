@@ -1,3 +1,4 @@
+import { ViewLink } from "../components/ViewLink";
 import { FileSpreadsheet, Receipt, Scale, Truck } from "../components/icons";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -32,7 +33,7 @@ export default function Procurement() {
               <table>
                 <thead><tr><th>Workflow</th><th>Part</th><th className="num">Amount</th><th>Rule</th><th>Supplier choice</th><th>Notice</th><th>Status</th></tr></thead>
                 <tbody>{data.workflow_items.map((i: any) => (
-                  <tr key={i.workflow_id + i.part_number}><td className="id small"><Link to={`/workflows/${i.workflow_id}`}>{i.workflow_id}</Link></td><td className="id">{i.part_number}</td>
+                  <tr key={i.workflow_id + i.part_number}><td className="id small"><ViewLink to={`/workflows/${i.workflow_id}`}>{i.workflow_id}</ViewLink></td><td className="id">{i.part_number}</td>
                     <td className="num"><b>{inr(i.amount)}</b></td><td>{i.requires_approval ? <Badge s="Above 2 lakh · approval" t="warn" raw /> : <Badge s="Auto-release" t="ok" raw />}</td>
                     <td className="small">{i.choice.supplier_id} <span className="muted">· {i.choice.basis}</span></td><td className="small tnum">{i.notice_days} d of {i.notice_target_days} d</td><td><Badge s={i.status} /></td></tr>))}</tbody>
               </table>

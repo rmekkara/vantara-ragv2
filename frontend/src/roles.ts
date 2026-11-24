@@ -30,7 +30,7 @@ export const canView = (role: Role, view: View) => VIEWS[role].includes(view);
 
 /** First path segment -> view. */
 export function viewForPath(path: string): View {
-  const seg = path.split("/")[1] ?? "";
+  const seg = (path.split(/[?#]/)[0].split("/")[1] ?? "");
   return (seg === "" ? "home" : seg) as View;
 }
 

@@ -120,7 +120,7 @@ Any read dependency failure → `HELD_DEPENDENCY` (nothing assumed, resumable). 
 | OCR / ingestion | R3 | Done by R3 (Tesseract, OCR confidence cut-off 85). The shipped index is used; rebuilding it needs `pymupdf`, `pytesseract` and Tesseract | R3 rebuild: `python -m ingest.build_index` inside `integrations/r3_rag` |
 | Sensor cleaning | R3 Muhammed | °F→°C normalisation, stale/frozen/duplicate/gap checks | R3 pipeline behind `sensors.py` |
 | Guardrail matrix | R5 Nisha | implementation default in `rules/policy.py` (shown on Settings) | final matrix |
-| Business KPIs / ROI | R1 Nazli | not shown as achieved; dashboard shows measured operational KPIs only | signed-off KPI definitions |
+| Business KPIs / ROI | R1 Nazli | Deck success targets shown as a scorecard (Observability; business outcomes on the VP / Plant Head desk) with baselines recomputed from the data; costs from R2; value and payback marked illustrative | signed-off KPI definitions and R1's ROI model |
 
 ### R3 RAG integration notes
 
@@ -140,6 +140,15 @@ The orchestration graph does not change when a stub is replaced. Stubs are label
 - Slow-wear (spindle bearing / hydraulic pump) failures detected ≥24 h early: 16/18.
 - Recall within 72 h: 68.6 %. False-positive rate: 0.06 % of ~280k healthy machine-hours. Alert-episode precision: 26 %.
 
+Against the team deck's success slide (pilot = IMM + VMC, labelled year Nov 2025 – Oct 2026):
+
+- **Pilot lost hours flagged ≥ 24 h early: 199.9 of 313.4 h = 64 % — deck target ≥ 60 % is met** (10 of 23 pilot failures).
+- **Alerts that are real (failure within 7 days): 21/52 pilot alert episodes = 40 % — deck target ≥ 65 % is NOT met.**
+- Same stand-in score at R2's HIGH threshold 0.85: 57 % of pilot lost hours (misses 60 %), 74 % of alerts real (meets 65 %). Neither threshold meets both targets.
+- R2's own model, as reported by R2 (chronological 70/30 split): 1 of 5 test failures flagged ≥ 24 h early = 20 %; hourly precision 6.94 %, recall 12.3 %. Recorded in `backend/eval/r2_model_eval.json`, not re-run here.
+- Business baseline (recomputed, `backend/eval/success_baseline.json`): 23 unplanned failures, 313.4 lost hours, 141,781 running hours, MTBF 6,164 h, MTTR 13.6 h, failure cost ₹12.92 Cr — matching the deck. Business targets (≤ 15 failures, MTBF ≥ 9,450 h, MTTR ≤ 11.6 h, ≤ 188 lost hours, availability ≥ 92.8 %) are measured from go-live.
+- Costs (R2): build ₹40–80 L (base ₹60 L), running ₹15–30 L a year (base ₹22 L), Azure, ≤ ₹200 per alert. Hitting the lost-hours target is worth about ₹5.2 Cr a year at the pilot's own downtime cost per hour (illustrative; R1 owns the ROI).
+
 This is consistent with the presentation's finding that the current sensor set puts the 70 % target at risk; the Observability page always shows the measured value. RAG metrics come from R3's own evaluation (34 labelled cases, 33 passed): Hit@5 0.875 (below the 0.90 target), current-SOP citation 1.0, citation correctness 1.0, restricted-content leakage 0, escalation recall 1.0. Model-match retrieval as a separate metric and P95 retrieval latency are still "not measured".
 
 `scripts/eval_parts.py` measures the **correct parts ≥ 90 %** target: it replays the app's own diagnosis (R3 RAG + R4 parts validation) 24 h before every labelled failure and compares the recommended parts with the parts used on that failure's real work order. 18 of the 35 work orders record no parts in the instructor log, so 17 are scored:
@@ -151,7 +160,8 @@ Other success gates, as implemented and tested: current-SOP citation in work ord
 
 ## Key decisions & assumptions (configurable on Settings unless marked policy)
 
-- Confidence thresholds 0.80 / 0.60, actionable risk = HIGH, anomaly HIGH ≥ 0.70, planner notice 48 h, procurement notice 7 days, approval expiry 72 h, max 40 orchestrator steps, 3 read retries (1 s, 2 s, 4 s), stale feed > 3 h.
+- Anomaly thresholds per model: the stand-in uses MEDIUM ≥ 0.45 / HIGH ≥ 0.70 (calibrated to its own score); R2's model uses R2's `score.py` thresholds MEDIUM ≥ 0.55 / HIGH ≥ 0.85, applied by the app to R2's anomaly score when `ML_ADAPTER=http`. Both pairs are on Settings.
+- Confidence thresholds 0.80 / 0.60, actionable risk = HIGH, planner notice 48 h, procurement notice 7 days, approval expiry 72 h, max 40 orchestrator steps, 3 read retries (1 s, 2 s, 4 s), stale feed > 3 h.
 - Policy constants (not UI-editable): PR approval limit ₹2,00,000; SOP validity 12 months from approval date vs the **simulation clock**.
 - Safety-sensitive work (stored hydraulic energy, partial HV scope) requires EHS approval before a WO is drafted; if *all* recommended work is HV/confined-space the workflow is refused and escalated.
 - Conditional parts ("replace the cartridge instead if the shaft is damaged") are only included when repair history supports them.

@@ -19,9 +19,10 @@ export function Page({ children }: { children: ReactNode }) {
 export function Swap({ k, children, inline = false, className }: { k: string | number | null | undefined; children: ReactNode; inline?: boolean; className?: string }) {
   const Tag = inline ? motion.span : motion.div;
   return (
-    <span className={className} style={{ display: inline ? "inline-grid" : "grid" }}>
+    <span className={className} style={inline ? { display: "inline-grid" } : { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0 }}>
       <AnimatePresence initial={false} mode="popLayout">
-        <Tag key={String(k)} {...fadeSwap} style={{ gridArea: "1 / 1" }}>
+        {/* minWidth 0: a wide table inside scrolls in its own box instead of widening the page */}
+        <Tag key={String(k)} {...fadeSwap} style={{ gridArea: "1 / 1", minWidth: inline ? undefined : 0 }}>
           {children}
         </Tag>
       </AnimatePresence>

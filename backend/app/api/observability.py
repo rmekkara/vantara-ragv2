@@ -9,7 +9,8 @@ from typing import Any
 import pandas as pd
 from fastapi import APIRouter, Depends, Query
 
-from .. import db, documents, faults, fleet, metrics, runtime
+from .. import db, documents, faults, fleet, metrics, runtime, success
+from ..rules.policy import NO_COST_VIEW
 from ..rules import sop as sop_rule
 from ..adapters.enterprise import admin
 from ..adapters.enterprise.base import ApiError, DependencyError, client
@@ -124,6 +125,15 @@ def summary(ident: dict = Depends(can_view("observability"))) -> dict[str, Any]:
         "cost": {"llm_calls": 0, "tokens": 0, "cost_per_workflow_inr": 0.0, "note": "No LLM is configured: explanations are deterministic templates."},
         "runtime": runtime.state(), "faults": faults.get(),
     }
+
+
+@router.get("/success")
+def success_scorecard(ident: dict = Depends(can_view("observability"))) -> dict[str, Any]:
+    """Deck success targets vs what the app measures, plus R2's costs (cost-redacted roles get no costs)."""
+    out = success.scorecard(summary(ident))
+    if ident["role"] not in NO_COST_VIEW:
+        out["business_case"] = success.business_case(out["baseline"])
+    return out
 
 
 @router.get("/rag/status")

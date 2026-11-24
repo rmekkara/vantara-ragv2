@@ -5,18 +5,19 @@ import { dur, ease, spring } from "../design/motion";
 import { Popover } from "./overlays";
 
 /* ------------------------------------------------------------------ Segmented control */
-export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: [T, ReactNode][]; label: string }) {
+export function Segmented<T extends string>({ value, onChange, options, label, disabled, title }: { value: T; onChange: (v: T) => void; options: [T, ReactNode][]; label: string; disabled?: boolean; title?: string }) {
   const id = useId();
   const onKey = (e: KeyboardEvent) => {
+    if (disabled) return;
     const i = options.findIndex(([v]) => v === value);
     if (e.key === "ArrowRight") onChange(options[(i + 1) % options.length][0]);
     if (e.key === "ArrowLeft") onChange(options[(i - 1 + options.length) % options.length][0]);
   };
   return (
     <LayoutGroup id={id}>
-      <div className="segmented" role="radiogroup" aria-label={label} onKeyDown={onKey}>
+      <div className={`segmented ${disabled ? "is-disabled" : ""}`} role="radiogroup" aria-label={label} aria-disabled={disabled || undefined} title={title} onKeyDown={onKey}>
         {options.map(([v, l]) => (
-          <button key={v} role="radio" aria-checked={v === value} tabIndex={v === value ? 0 : -1} onClick={() => onChange(v)}>
+          <button key={v} role="radio" aria-checked={v === value} tabIndex={v === value ? 0 : -1} disabled={disabled} onClick={() => onChange(v)}>
             {v === value && <motion.span layoutId="thumb" className="thumb" transition={spring} />}
             {l}
           </button>

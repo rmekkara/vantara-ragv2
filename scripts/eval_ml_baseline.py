@@ -31,6 +31,9 @@ from app.config import DEFAULT_SETTINGS  # noqa: E402
 DATA = ROOT / "provided" / "data"
 SLOW = {"SPINDLE_BEARING_WEAR", "HYDRAULIC_PUMP_WEAR"}
 HIGH = float(DEFAULT_SETTINGS["anomaly_high"])
+R2_HIGH = float(DEFAULT_SETTINGS["r2_anomaly_high"])  # R2's score.py threshold, applied here to the stub score for comparison
+PILOT = {"IMM", "VMC"}
+LABELLED = (pd.Timestamp("2025-11-01T00:00:00+05:30"), pd.Timestamp("2026-10-31T23:00:00+05:30"))
 
 
 def _cum(ts: np.ndarray, vals: np.ndarray, at: np.ndarray, side: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -85,6 +88,30 @@ def hourly_scores(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def _episodes(high: pd.Series, fails: pd.DataFrame, within: pd.Timedelta) -> list[bool]:
+    """One entry per alert episode (a run of consecutive HIGH hours): True if a labelled failure follows within `within`."""
+    starts = high[high & ~high.shift(1, fill_value=False)].index
+    return [any(s0 <= f.t <= s0 + within for f in fails.itertuples()) for s0 in starts]
+
+
+def _early(sc: pd.DataFrame, col: str, t: pd.Timestamp) -> bool:
+    w = sc[(sc.index >= t - pd.Timedelta(hours=72)) & (sc.index < t)]
+    return bool(((w.index <= t - pd.Timedelta(hours=24)) & w[col]).any())
+
+
+def _share(rows: list[dict], key: str) -> dict:
+    """Early-warning rate by count and weighted by lost (downtime) hours."""
+    hrs = sum(r["downtime_hours"] for r in rows)
+    hit = [r for r in rows if r[key]]
+    return {"failures": len(rows), "detected": len(hit), "rate": round(len(hit) / len(rows), 3) if rows else None,
+            "lost_hours": round(hrs, 1), "lost_hours_detected": round(sum(r["downtime_hours"] for r in hit), 1),
+            "lost_hours_rate": round(sum(r["downtime_hours"] for r in hit) / hrs, 3) if hrs else None}
+
+
+def _precision(eps: list[bool]) -> dict:
+    return {"alert_episodes": len(eps), "followed_by_failure": sum(eps), "precision": round(sum(eps) / len(eps), 3) if eps else None}
+
+
 def main() -> None:
     db.init(":memory:")
     machines = pd.read_csv(DATA / "machines.csv")
@@ -93,14 +120,20 @@ def main() -> None:
     raw = pd.concat([pd.read_csv(DATA / "sensors" / f"sensor_readings_{p}.csv.gz") for p in ("P1", "P2", "P3")])
     scorer = BaselineZScoreScorer()
     per_failure, episodes, spot = [], [], []
+    ep7 = {"ours": {"pilot": [], "all": []}, "r2": {"pilot": [], "all": []}}
+    running_hours: dict[str, float] = {}
     healthy_high = healthy_total = 0
     rnd = random.Random(7)
-    end_labelled = pd.Timestamp("2026-10-31T23:00:00+05:30")
+    end_labelled = LABELLED[1]
     for mid, g in raw.groupby("machine_id"):
         df, _ = sensors.normalize(g.to_dict("records"))
         sc = hourly_scores(df)
+        sc["high_r2"] = sc["anomaly"].notna() & (sc["anomaly"] >= R2_HIGH)
         fails = labels[labels.machine_id == mid]
         m = machines[machines.machine_id == mid].iloc[0].to_dict()
+        pilot = m["machine_class"] in PILOT
+        in_year = (df.ts >= LABELLED[0]) & (df.ts <= LABELLED[1])
+        running_hours[mid] = float(df[in_year & (df["machine_state"] == "RUNNING")].ts.nunique())
         for t in rnd.sample(list(sc.index[500:]), 3):
             real = scorer.score(m, df[df.ts <= t], t)
             vec = sc.loc[t, "anomaly"]
@@ -110,21 +143,26 @@ def main() -> None:
             w = sc[(sc.index >= f.t - pd.Timedelta(hours=72)) & (sc.index < f.t)]
             hi = w[w["high"]]
             first = round((f.t - hi.index.min()).total_seconds() / 3600, 1) if len(hi) else None
-            early = bool(((w.index <= f.t - pd.Timedelta(hours=24)) & w["high"]).any())
-            per_failure.append({"failure_id": f.failure_id, "machine_id": mid, "failure_mode": f.failure_mode, "failure_time": f.failure_time,
-                                "first_high_hours_before": first, "detected_24h_early": early, "detected_72h": bool(len(hi))})
+            per_failure.append({"failure_id": f.failure_id, "machine_id": mid, "machine_class": m["machine_class"], "pilot": pilot,
+                                "failure_mode": f.failure_mode, "failure_time": f.failure_time, "downtime_hours": float(f.downtime_hours),
+                                "downtime_cost_inr": round(float(f.downtime_hours) * float(m["downtime_cost_inr_per_hour"])),
+                                "first_high_hours_before": first, "detected_24h_early": _early(sc, "high", f.t), "detected_72h": bool(len(hi)),
+                                "detected_24h_early_at_r2_threshold": _early(sc, "high_r2", f.t)})
             near |= (sc.index >= f.t - pd.Timedelta(days=7)) & (sc.index <= f.t + pd.Timedelta(days=3))
         labelled = sc.index <= end_labelled
         healthy = sc[(~near) & labelled & sc["anomaly"].notna()]
         healthy_total += len(healthy)
         healthy_high += int(healthy["high"].sum())
-        hh = sc.loc[labelled, "high"]
-        starts = hh[hh & ~hh.shift(1, fill_value=False)].index
-        for s0 in starts:
-            episodes.append(any(s0 <= f.t <= s0 + pd.Timedelta(hours=72) for f in fails.itertuples()))
+        episodes += _episodes(sc.loc[labelled, "high"], fails, pd.Timedelta(hours=72))
+        for key, col in (("ours", "high"), ("r2", "high_r2")):
+            e = _episodes(sc.loc[labelled, col], fails, pd.Timedelta(days=7))
+            ep7[key]["all"] += e
+            if pilot:
+                ep7[key]["pilot"] += e
     n = len(per_failure)
     early = sum(f["detected_24h_early"] for f in per_failure)
     slow = [f for f in per_failure if f["failure_mode"] in SLOW]
+    pil = [f for f in per_failure if f["pilot"]]
     res = {
         "model_version": BaselineZScoreScorer.version, "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "failures": n, "detected_24h_early": early, "early_24h_rate": round(early / n, 3),
@@ -134,13 +172,38 @@ def main() -> None:
         "alert_episodes": len(episodes), "precision": round(sum(episodes) / len(episodes), 3) if episodes else None,
         "target_24h_rate": 0.70, "meets_target": early / n >= 0.70,
         "adapter_spot_check_agreement": f"{sum(spot)}/{len(spot)}",
-        "definition": "HIGH = anomaly >= anomaly_high (0.70). Early = any HIGH in [T-72h, T-24h]. FPR over labelled-year machine-hours not within 7 d before / 3 d after a labelled failure. Precision = alert episodes followed by a failure within 72 h.",
+        # success-slide measures (deck slide 28): pilot = IMM + VMC; lost hours = labelled downtime hours
+        "early_24h": {"all": _share(per_failure, "detected_24h_early"), "pilot": _share(pil, "detected_24h_early")},
+        "alert_precision_7d": {"all": _precision(ep7["ours"]["all"]), "pilot": _precision(ep7["ours"]["pilot"])},
+        "at_r2_threshold": {"anomaly_high": R2_HIGH,
+                            "early_24h": {"all": _share(per_failure, "detected_24h_early_at_r2_threshold"),
+                                          "pilot": _share(pil, "detected_24h_early_at_r2_threshold")},
+                            "alert_precision_7d": {"all": _precision(ep7["r2"]["all"]), "pilot": _precision(ep7["r2"]["pilot"])},
+                            "note": "R2's HIGH threshold (0.85) applied to the stub's score, for comparison only. R2's own model is evaluated by R2."},
+        "definition": f"HIGH = anomaly >= anomaly_high ({HIGH}). Early = any HIGH in [T-72h, T-24h]. FPR over labelled-year machine-hours not within 7 d before / 3 d after a labelled failure. Precision = alert episodes followed by a failure within 72 h; alert_precision_7d uses 7 days (the deck's trust measure). Lost hours = downtime_hours in failure_labels.csv.",
         "per_failure": per_failure,
     }
     out = ROOT / "backend" / "eval" / "ml_baseline_eval.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, indent=2))
     print(json.dumps({k: v for k, v in res.items() if k != "per_failure"}, indent=2))
+
+    # Business baseline for the success scorecard (deck slide 28): labelled year, pilot classes, frozen before go-live.
+    def base(rows: list[dict], mids: list[str]) -> dict:
+        run_h = sum(running_hours.get(x, 0.0) for x in mids)
+        lost = sum(r["downtime_hours"] for r in rows)
+        cost = sum(r["downtime_cost_inr"] for r in rows)
+        return {"machines": len(mids), "failures": len(rows), "lost_hours": round(lost, 1), "running_hours": round(run_h),
+                "mtbf_hours": round(run_h / len(rows)) if rows else None, "mttr_hours": round(lost / len(rows), 1) if rows else None,
+                "failure_cost_inr": cost, "cost_per_lost_hour_inr": round(cost / lost) if lost else None}
+    in_year = [f for f in per_failure if LABELLED[0] <= pd.Timestamp(f["failure_time"]) <= LABELLED[1]]
+    pilot_m = machines[machines.machine_class.isin(PILOT)].machine_id.tolist()
+    sb = {"generated_at": res["generated_at"], "labelled_year": [LABELLED[0].isoformat(), LABELLED[1].isoformat()],
+          "pilot_classes": sorted(PILOT),
+          "pilot": base([f for f in in_year if f["pilot"]], pilot_m), "fleet": base(in_year, machines.machine_id.tolist()),
+          "source": "provided/data failure_labels.csv (downtime_hours), machines.csv (downtime_cost_inr_per_hour), sensor files (RUNNING hours)"}
+    (ROOT / "backend" / "eval" / "success_baseline.json").write_text(json.dumps(sb, indent=2))
+    print(json.dumps(sb, indent=2))
 
 
 if __name__ == "__main__":

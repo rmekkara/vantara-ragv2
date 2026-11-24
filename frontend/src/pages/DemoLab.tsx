@@ -1,3 +1,4 @@
+import { ViewLink } from "../components/ViewLink";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertOctagon, Clock, CloudOff, Database, FlaskConical, Lock, Play, RotateCcw, ServerCrash, ShieldAlert, Snowflake, Timer, Trash2, Waves } from "../components/icons";
 import { useEffect, useState } from "react";
@@ -58,9 +59,13 @@ export default function DemoLab() {
           <div>
             <div className="panel" style={{ marginBottom: 16 }}>
               <CardHead title="Curveball rules" icon={ShieldAlert} color={st.curveball === "OFF" ? "var(--red)" : "var(--green)"}
-                trailing={<Segmented label="Curveball rules" value={st.curveball ?? "ON"}
-                  onChange={(v: string) => isOwner && call("cb", "/api/demo/curveball", { enabled: v === "ON" }, `Curveball rules ${v}`, v === "OFF" ? "Pre-curveball baseline — for comparison only" : "All curveball rules enforced")}
-                  options={[["ON", "On · enforced"], ["OFF", "Off · baseline"]]} />} />
+                trailing={<>
+                  {!isOwner && <span className="lock-note"><Lock size={13} />Product Owner only</span>}
+                  <Segmented label="Curveball rules" value={st.curveball ?? "ON"} disabled={!isOwner || busy === "cb"}
+                    title={isOwner ? undefined : `Only the Product Owner can switch the curveball rules. You are signed in as ${id.role}.`}
+                    onChange={(v: string) => v !== st.curveball && call("cb", "/api/demo/curveball", { enabled: v === "ON" }, `Curveball rules ${v}`, v === "OFF" ? "Pre-curveball baseline — for comparison only" : "All curveball rules enforced")}
+                    options={[["ON", "On · enforced"], ["OFF", "Off · baseline"]]} />
+                </>} />
               <div className="grid g3" style={{ gap: 8 }}>
                 {(st.curveball_rules ?? []).map((r: string) => (
                   <div key={r} className="check"><Badge s={st.curveball === "OFF" ? "Off" : "On"} t={st.curveball === "OFF" ? "bad" : "ok"} raw /> {r}</div>
@@ -78,7 +83,7 @@ export default function DemoLab() {
                     <tr key={k}>
                       <td style={{ width: 36 }}><span className="icon-chip" style={{ fontWeight: 700, fontSize: 12 }}>{k}</span></td>
                       <td><b style={{ fontWeight: 600 }}>{s.title}</b><div className="small muted">{s.notes}</div>
-                        <div className="small" style={{ marginTop: 2 }}><Link className="id" to={`/machines/${s.machine_id}`}>{s.machine_id}</Link> · {fmtTs(s.sim_clock)}{s.requested_start && <> · requested start <span className="tnum">{fmtTs(s.requested_start)}</span></>}</div></td>
+                        <div className="small" style={{ marginTop: 2 }}><ViewLink className="id" to={`/machines/${s.machine_id}`}>{s.machine_id}</ViewLink> · {fmtTs(s.sim_clock)}{s.requested_start && <> · requested start <span className="tnum">{fmtTs(s.requested_start)}</span></>}</div></td>
                       <td style={{ width: 90 }}><button className="primary" disabled={!isAdmin || busy === `sc${k}`} onClick={() => call(`sc${k}`, `/api/demo/scenario/${k}`, undefined, `Scenario ${k} loaded`, `Open ${s.machine_id} and start the workflow`)}>Load</button></td>
                     </tr>))}</tbody>
                 </table>

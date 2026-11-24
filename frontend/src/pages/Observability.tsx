@@ -5,6 +5,7 @@ import { pct, useApi } from "../api";
 import { Collapse, Swap } from "../components/motion";
 import { Badge, CardHead, Empty, Err, Kpi, Notice, PageHead, PageSkeleton, Stub } from "../components/ui";
 import { ease, spring } from "../design/motion";
+import { BusinessCase, ModelComparison, SuccessScorecard } from "../components/Scorecard";
 
 function Meter({ value, target }: { value: number; target: number }) {
   return (
@@ -21,6 +22,7 @@ function Meter({ value, target }: { value: number; target: number }) {
 
 export default function Observability() {
   const { data: o, error } = useApi<any>("/api/observability/summary", 6000);
+  const { data: sc } = useApi<any>("/api/success", 30000);
   const [perFailure, setPerFailure] = useState(false);
   const ev = o?.ml?.evaluation;
   const wf = o?.workflows;
@@ -40,6 +42,13 @@ export default function Observability() {
               <Kpi icon={Gauge} label="End-to-end P50 / P95" value={`${wf.e2e_p50_s ?? "–"} / ${wf.e2e_p95_s ?? "–"} s`} note="Includes human waits" />
               <Kpi icon={PieChart} label="LLM cost / workflow" value={`₹${o.cost.cost_per_workflow_inr}`} note="No LLM configured" />
             </div>
+            {sc && (
+              <div className="studio-stack">
+                <SuccessScorecard data={sc} />
+                <ModelComparison data={sc} />
+                <BusinessCase data={sc} />
+              </div>
+            )}
             <div className="grid g2">
               <div className="panel">
                 <CardHead title="ML back-test · labelled failures" icon={LineChart} trailing={<Stub label={o.ml.adapter} />} />

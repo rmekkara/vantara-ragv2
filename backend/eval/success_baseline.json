@@ -1,0 +1,32 @@
+{
+  "generated_at": "2026-11-24T13:30:57+00:00",
+  "labelled_year": [
+    "2025-11-01T00:00:00+05:30",
+    "2026-10-31T23:00:00+05:30"
+  ],
+  "pilot_classes": [
+    "IMM",
+    "VMC"
+  ],
+  "pilot": {
+    "machines": 22,
+    "failures": 23,
+    "lost_hours": 313.4,
+    "running_hours": 141781,
+    "mtbf_hours": 6164,
+    "mttr_hours": 13.6,
+    "failure_cost_inr": 129226100,
+    "cost_per_lost_hour_inr": 412336
+  },
+  "fleet": {
+    "machines": 40,
+    "failures": 35,
+    "lost_hours": 484.0,
+    "running_hours": 258432,
+    "mtbf_hours": 7384,
+    "mttr_hours": 13.8,
+    "failure_cost_inr": 169793100,
+    "cost_per_lost_hour_inr": 350812
+  },
+  "source": "provided/data failure_labels.csv (downtime_hours), machines.csv (downtime_cost_inr_per_hour), sensor files (RUNNING hours)"
+}

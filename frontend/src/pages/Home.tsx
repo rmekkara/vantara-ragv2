@@ -8,9 +8,12 @@ import { api, fmtTs, inr, inrShort, pct, scopeLabel, useApi, useIdentity } from 
 import { JobCard } from "../components/JobCard";
 import { Activity, ClipboardList, MACHINE_GLYPH, Network, Play, RefreshCw, Server, ShieldCheck } from "../components/icons";
 import { useConfirm, useToast } from "../components/overlays";
-import { Badge, CardHead, Empty, Kpi, Notice, PLANT_WORDS, PageHead, PageSkeleton, Stub } from "../components/ui";
+import { Badge, CardHead, Empty, Kpi, Notice, PLANT_WORDS, PageSkeleton, Stub } from "../components/ui";
 import { ShiftTimeline } from "../components/viz";
 import { Swap } from "../components/motion";
+import { BladeArt } from "../components/Art";
+import { Donut, Ring, Tone, TrendLine } from "../components/gauges";
+import { BusinessCase, ModelComparison, SuccessScorecard } from "../components/Scorecard";
 import { ROLE_GATES, ROLE_INFO, Role, canView } from "../roles";
 
 type Item = { key: string; tone: "bad" | "warn" | ""; mine: boolean; title: ReactNode; meta: ReactNode; action: ReactNode; order: number };
@@ -67,7 +70,18 @@ function useQueue(role: Role) {
       title: <>{a.gate_label} · <span className="id">{a.machine_id}</span></>, meta: <>{a.required_role} · {age(a.requested_at)} ago · {a.reason}</>,
       action: <Link to={a.workflow_id.startsWith("MW-") && canView(role, "workflows") ? `/workflows/${a.workflow_id}` : "/approvals"}><button className={mine ? "primary" : ""}>{mine ? "Decide" : "View"}</button></Link> });
   }
+  const STOPPED: Record<string, string> = { ESCALATED: "escalated to EHS", SAFETY_BLOCKED: "blocked by safety rules", FAILED_SAFE: "stopped safely",
+    REJECTED: "rejected", CANCELLED: "cancelled" };
   if (ownsFleet || role === "Shift Supervisor") for (const m of machines.filter((m: any) => m.risk === "HIGH" && !m.active_workflow)) {
+    const lw = m.last_workflow;
+    if (lw && STOPPED[lw.status]) {
+      // work was started and stopped at a gate: show why, and send people to it instead of offering a duplicate start
+      items.push({ key: `stopped-${m.machine_id}`, tone: "bad", mine: ownsFleet, order: 0,
+        title: <>High risk, workflow {STOPPED[lw.status]} · <span className="id">{m.machine_id}</span></>,
+        meta: lw.waiting_reason || `${m.model} · failure window ${m.predicted_failure_window ?? "–"}`,
+        action: canView(role, "workflows") ? <Link to={`/workflows/${lw.workflow_id}`}><button>Open</button></Link> : <Link to={`/machines/${m.machine_id}`}><button>View</button></Link> });
+      continue;
+    }
     items.push({ key: `risk-${m.machine_id}`, tone: "bad", mine: ownsFleet, order: 0,
       title: <>High risk, no work started · <span className="id">{m.machine_id}</span></>,
       meta: <>{m.model} · failure window {m.predicted_failure_window ?? "–"} · {(m.main_signals ?? []).map((x: string) => x.replace(/_/g, " ")).join(", ")}</>,
@@ -146,8 +160,9 @@ function FloorMap({ machines }: { machines: any[] }) {
 }
 
 /* ------------------------------------------------------------------ shop floor */
-function JobsPanel({ title, filter, empty }: { title: string; filter: (w: any) => boolean; empty: string }) {
-  const { data, reload } = useApi<any>("/api/work-orders", 5000);
+function JobsPanel({ title, filter, empty, source }: { title: string; filter: (w: any) => boolean; empty: string; source?: { data: any; reload: () => void } }) {
+  const own = useApi<any>(source ? null : "/api/work-orders", 5000);
+  const { data, reload } = source ?? own;
   const jobs = (data?.work_orders ?? []).filter((w: any) => w.job && filter(w));
   return (
     <div className="panel">
@@ -158,11 +173,11 @@ function JobsPanel({ title, filter, empty }: { title: string; filter: (w: any) =
 }
 
 function TechnicianDesk() {
-  const { data } = useApi<any>("/api/work-orders", 5000);
+  const { data, reload } = useApi<any>("/api/work-orders", 5000);
   const done = (data?.work_orders ?? []).filter((w: any) => ["CLOSED", "RETURNED"].includes(w.job?.status)).length;
   return (
     <div className="grid g-side home">
-      <JobsPanel title="Assigned to your crew" filter={(w) => !["CLOSED", "RETURNED"].includes(w.job.status)}
+      <JobsPanel source={{ data, reload }} title="Assigned to your crew" filter={(w) => !["CLOSED", "RETURNED"].includes(w.job.status)}
         empty="No open jobs for your crew. New jobs appear here once a work order is released and scheduled." />
       <div className="panel">
         <CardHead title="How a job runs" />
@@ -290,9 +305,13 @@ function ProcurementPanel() {
 /* ------------------------------------------------------------------ executive */
 function ResultsDesk({ role }: { role: Role }) {
   const { data: d } = useApi<any>("/api/dashboard", 10000);
+  const { data: sc } = useApi<any>("/api/success", 30000);
   if (!d) return <PageSkeleton rows={5} />;
   const k = d.kpis;
   return (
+    <div className="studio-stack">
+    {sc && <SuccessScorecard data={sc} groups={["Business outcomes"]} title="Pilot targets · business outcomes" />}
+    {sc && <BusinessCase data={sc} />}
     <div className="panel">
       <div className="grid g4" style={{ marginBottom: 16 }}>
         <Kpi label="High-risk machines" value={k.high_risk} note={`${k.medium_risk} medium · ${k.machines} machines`} tone={k.high_risk ? "bad" : ""} />
@@ -308,6 +327,7 @@ function ResultsDesk({ role }: { role: Role }) {
             <td>{p.link === "ONLINE" ? <span className="small">Online</span> : <Badge s={p.link} t="warn" raw />}</td></tr>))}</tbody></table>
       <div className="small muted" style={{ marginTop: 10 }}>{role === "Plant Head" ? "View only. Overrides of critical-order clashes are approved by the VP Manufacturing." : "You approve overrides when a maintenance window clashes with a P1-critical order. Day-to-day actions stay with the plant teams."}</div>
     </div>
+    </div>
   );
 }
 
@@ -315,6 +335,7 @@ function ResultsDesk({ role }: { role: Role }) {
 function ModelHealthDesk() {
   const toast = useToast();
   const { data: o } = useApi<any>("/api/observability/summary", 15000);
+  const { data: sc } = useApi<any>("/api/success", 30000);
   const [busy, setBusy] = useState(false);
   async function rescore() {
     setBusy(true);
@@ -326,6 +347,8 @@ function ModelHealthDesk() {
   const ev = o.ml.evaluation;
   const agents = Object.entries(o.agents ?? {}) as [string, any][];
   return (
+    <div className="studio-stack">
+    {sc && <ModelComparison data={sc} />}
     <div className="grid g2 home">
       <div className="panel">
         <CardHead title="Model health" icon={Activity} trailing={<Stub label={o.ml.adapter} />} />
@@ -349,6 +372,7 @@ function ModelHealthDesk() {
             <tr key={k}><td>{k}</td><td className="num">{a.events}</td><td className="num">{a.failed}</td><td className="num">{a.p95_ms ? `${Math.round(a.p95_ms)} ms` : "–"}</td></tr>))}</tbody></table>
         <div className="small muted" style={{ padding: "8px 20px 14px" }}>{o.cost.note} Logs: <Link to="/audit">audit trail</Link> · <Link to="/observability">observability</Link>. You manage settings; business approvals stay with the plant roles.</div>
       </div>
+    </div>
     </div>
   );
 }
@@ -380,6 +404,113 @@ function SystemDesk() {
   );
 }
 
+/* ------------------------------------------------------------------ studio widgets (design spec §3d) */
+const riskTone = (m: any): Tone => (m.risk === "HIGH" ? "bad" : m.risk === "MEDIUM" ? "warn" : "blue");
+
+function greeting(now: string) {
+  const h = Number(new Date(now || Date.now()).toLocaleString("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }));
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+}
+
+/** The one thing to look at first: what is waiting on this role, with the action to take. */
+function Hero({ role, items, stats }: { role: Role; items: Item[]; stats: ReactNode }) {
+  const jobRole = role === "Technician" || role === "Shift Supervisor";
+  const { data: wos } = useApi<any>(jobRole ? "/api/work-orders" : null, 8000);
+  const mine = items.filter((i) => i.mine);
+  const jobs = (wos?.work_orders ?? []).filter((w: any) => w.job);
+  let title: ReactNode, detail: ReactNode, action: ReactNode = null, eyebrow = "Needs you now";
+  if (mine.length) {
+    title = <>{mine.length} {mine.length === 1 ? "item needs" : "items need"} your decision</>;
+    detail = <>{mine[0].title}{mine.length > 1 ? <> and {mine.length - 1} more</> : null}</>;
+    action = mine[0].action;
+  } else if (role === "Technician") {
+    const open = jobs.filter((w: any) => ["PLANNED", "HANDED_OVER", "IN_PROGRESS"].includes(w.job.status));
+    const ready = open.filter((w: any) => w.job.status !== "PLANNED").length;
+    if (!open.length) eyebrow = "All clear";
+    title = open.length ? <>{open.length} open {open.length === 1 ? "job" : "jobs"} for your crew</> : "No open jobs for your crew";
+    detail = open.length ? <>{ready} handed over and ready to work. Tick each step, then close the job.</> : "New jobs appear here once a work order is released and scheduled.";
+    if (canView(role, "technician")) action = <Link to="/technician"><button className="primary">Ask the assistant</button></Link>;
+  } else if (role === "Shift Supervisor") {
+    const hand = jobs.filter((w: any) => w.job.status === "PLANNED").length, back = jobs.filter((w: any) => w.job.status === "CLOSED").length;
+    if (!(hand + back)) eyebrow = "All clear";
+    title = hand + back ? <>{hand} to hand over · {back} to return</> : "No machines to hand over";
+    detail = "You stop the machine and apply isolation before handover, and return it to production once the job is closed.";
+  } else {
+    eyebrow = "All clear";
+    title = "Nothing is waiting on you";
+    detail = canView(role, "approvals") ? "Items for other teams are listed on this page." : <>{ROLE_INFO[role].desk} is up to date.</>;
+  }
+  return (
+    <div className="panel hero">
+      <div className="hero-text">
+        <div className="eyebrow">{eyebrow}</div>
+        <h2><Swap k={String(mine.length) + role} inline>{title}</Swap></h2>
+        <p className="clamp">{detail}</p>
+        {action && <div className="hero-action">{action}</div>}
+        {stats}
+      </div>
+      <BladeArt className="hero-art" reflect />
+    </div>
+  );
+}
+
+/** Lowest-health machines, each with its health score in a ring (like an activity list). */
+function RiskWatch({ machines }: { machines: any[] }) {
+  const top = [...machines].filter((m) => typeof m.health_score === "number").sort((a, b) => a.health_score - b.health_score).slice(0, 4);
+  return (
+    <div className="panel">
+      <CardHead title="Watch list" trailing={<Link to="/machines" className="small">All machines</Link>} />
+      {top.length ? top.map((m) => (
+        <Link key={m.machine_id} to={`/machines/${m.machine_id}`} className="watch-row">
+          <div style={{ minWidth: 0 }}>
+            <div className="watch-id">{m.machine_id}</div>
+            <div className="watch-sub clamp">{m.model} · {m.active_workflow ? PLANT_WORDS[m.active_workflow.status] ?? m.active_workflow.status : m.predicted_failure_window ? `window ${m.predicted_failure_window}` : "no failure window"}</div>
+          </div>
+          <Ring value={m.health_score} tone={riskTone(m)} label={`${m.machine_id} health`} />
+        </Link>
+      )) : <Empty>No health scores yet.</Empty>}
+      <div className="small muted" style={{ marginTop: 8 }}>Health score, 0 to 100. Red = high risk, orange = watch.</div>
+    </div>
+  );
+}
+
+const SIGNALS: [string, string, string][] = [["vibration_rms", "Vibration", "mm/s"], ["temperature", "Temperature", "°C"]];
+
+/** 48-hour trend of the machine most at risk. */
+function SignalTrend({ machines }: { machines: any[] }) {
+  const m = [...machines].filter((x) => x.spark && typeof x.health_score === "number").sort((a, b) => a.health_score - b.health_score)[0];
+  const [sig, setSig] = useState("vibration_rms");
+  const [, name, unit] = SIGNALS.find((s) => s[0] === sig)!;
+  return (
+    <div className="panel">
+      <CardHead title={m ? <>Trend · <Link className="id" to={`/machines/${m.machine_id}`}>{m.machine_id}</Link></> : "Trend"}
+        trailing={<Segmented label="Signal" value={sig} onChange={setSig} options={SIGNALS.map(([k, n]) => [k, n]) as [string, string][]} />} />
+      {m ? <TrendLine values={m.spark?.[sig] ?? []} unit={unit} label={`${m.machine_id} ${name}`} tone={riskTone(m)} />
+        : <Empty>No recent readings.</Empty>}
+    </div>
+  );
+}
+
+function FleetDonut({ machines, scope }: { machines: any[]; scope: string | null }) {
+  const n = (r: string) => machines.filter((m) => m.risk === r).length;
+  const parts: { label: string; value: number; tone: Tone }[] = [
+    { label: "High risk", value: n("HIGH"), tone: "bad" }, { label: "Watch", value: n("MEDIUM"), tone: "warn" }, { label: "Normal", value: n("LOW"), tone: "blue" }];
+  const scored = parts.reduce((s, p) => s + p.value, 0);
+  const ok = scored ? Math.round((n("LOW") / scored) * 100) : 0;
+  return (
+    <div className="panel fleet">
+      <CardHead title="Fleet risk" trailing={<span className="small muted">{scope ?? "All plants"}</span>} />
+      <div className="fleet-donut"><Donut parts={parts} center={`${ok}%`} sub="normal" /></div>
+      <div className="legend-rows">
+        {parts.map((p) => (
+          <div key={p.label} className="legend-row"><i className={`seg-dot seg-${p.tone}`} /><span>{p.label}</span><b className="tnum">{p.value}</b></div>
+        ))}
+        {machines.length > scored && <div className="legend-row muted"><i className="seg-dot" /><span>Not scored</span><b className="tnum">{machines.length - scored}</b></div>}
+      </div>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ home */
 export default function Home() {
   const id = useIdentity();
@@ -390,6 +521,7 @@ export default function Home() {
   const high = q.machines.filter((m: any) => m.risk === "HIGH").length;
   const focus = (q.pend ?? []).find((a) => a.gate === "PLANNER_DECISION")?.machine_id ?? q.wfs?.[0]?.machine_id ?? "P2-VMC-02";
   const scope = scopeLabel(id);
+  const fleet = canView(role, "machines") && q.machines.length > 0;
 
   let body: ReactNode;
   if (role === "Technician") body = <TechnicianDesk />;
@@ -399,27 +531,38 @@ export default function Home() {
   else if (role === "Plant Head") body = <ResultsDesk role={role} />;
   else if (!q.ready) body = <PageSkeleton rows={6} />;
   else body = (
-    <div className="grid g-side home">
-      <div>
+    <div className="studio">
+      <div className="studio-main">
         {role === "Production Planner" ? <PlannerPanel focus={focus} now={now} />
           : role === "EHS Approver" ? <SafetyPanel now={now} />
           : role === "Procurement Manager" ? <ProcurementPanel />
           : role === "VP Manufacturing" ? <ResultsDesk role={role} />
-          : <><FloorMap machines={q.machines} /><JobsPanel title="Planned jobs" filter={(w) => !["RETURNED"].includes(w.job.status)} empty="No planned jobs yet." /></>}
+          : <>
+              <div className="grid g2 studio-pair"><RiskWatch machines={q.machines} /><SignalTrend machines={q.machines} /></div>
+              <FloorMap machines={q.machines} />
+              <JobsPanel title="Planned jobs" filter={(w) => !["RETURNED"].includes(w.job.status)} empty="No planned jobs yet." />
+            </>}
       </div>
-      <Queue items={q.items} role={role} />
+      <aside className="studio-rail">
+        {fleet && <FleetDonut machines={q.machines} scope={scope} />}
+        <Queue items={q.items} role={role} />
+      </aside>
     </div>
   );
 
   return (
     <>
-      <PageHead title={ROLE_INFO[role].desk} eyebrow={scope ? `${role} · ${scope}` : role} />
-      <div className="status-line">
-        <span>Sim clock <b><Swap k={now} inline>{now ? fmtTs(now) : "–"}</Swap></b></span>
-        {canView(role, "machines") && <span className={high ? "alarm" : ""}><b><Swap k={high} inline>{high}</Swap></b> machine{high === 1 ? "" : "s"} at high risk{scope ? " in your plant" : ""}</span>}
-        {canView(role, "approvals") && <span><b><Swap k={q.items.filter((i) => i.mine).length} inline>{q.items.filter((i) => i.mine).length}</Swap></b> waiting on you</span>}
-        <span>Plant 2 <b>{st?.runtime?.plant2_offline ? "offline · edge" : "online"}</b></span>
+      <div className="greeting">
+        <h1>{greeting(now)}, <span className="greeting-role"><Swap k={role} inline>{role}</Swap></span></h1>
+        <div className="sub">Welcome back · {ROLE_INFO[role].desk}{scope ? ` · ${scope}` : ""}</div>
       </div>
+      <Hero role={role} items={q.items} stats={
+        <div className="hero-stats">
+          <span>Sim clock <b><Swap k={now} inline>{now ? fmtTs(now) : "–"}</Swap></b></span>
+          {canView(role, "machines") && <span className={high ? "alarm" : ""}><b><Swap k={high} inline>{high}</Swap></b> at high risk{scope ? " in your plant" : ""}</span>}
+          {canView(role, "approvals") && <span><b><Swap k={q.items.filter((i) => i.mine).length} inline>{q.items.filter((i) => i.mine).length}</Swap></b> waiting on you</span>}
+          <span className={st?.runtime?.plant2_offline ? "alarm" : st?.runtime ? "ok" : ""}>Plant 2 <b>{st?.runtime?.plant2_offline ? "offline · edge" : st?.runtime ? "online" : "–"}</b></span>
+        </div>} />
       <Swap k={`d${role}`}>{body}</Swap>
     </>
   );

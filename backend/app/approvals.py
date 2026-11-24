@@ -82,6 +82,27 @@ def valid_approval(workflow_id: str, gate: str) -> dict[str, Any] | None:
     return a
 
 
+def _check_planner_choice(a: dict[str, Any], data: dict[str, Any]) -> None:
+    """Refuse a planner decision the workflow cannot act on, instead of silently falling back to a counter-proposal."""
+    p = a.get("payload") or {}
+    choice = data.get("choice", "counter_proposal")
+    if choice == "counter_proposal":
+        try:
+            idx = int(data.get("index", 0))
+        except (TypeError, ValueError):
+            raise ApprovalError(422, "index must be a number")
+        if not 0 <= idx < len(p.get("counter_proposals") or []):
+            raise ApprovalError(422, f"Counter-proposal {idx} does not exist")
+    elif choice == "accept_requested":
+        if p.get("status") != "PENDING_PLANNER":
+            raise ApprovalError(422, "The requested window can be accepted only when the planner holds it (PENDING_PLANNER)")
+    elif choice == "request_override":
+        if not p.get("override_available"):
+            raise ApprovalError(422, "A P1-CRITICAL override is not available for this conflict")
+    else:
+        raise ApprovalError(422, f"Unknown planner choice {choice!r}: use counter_proposal, accept_requested or request_override")
+
+
 def decide(approval_id: str, *, decision: str, role: str, user: str, comment: str = "",
            data: dict[str, Any] | None = None) -> dict[str, Any]:
     a = get(approval_id)
@@ -104,6 +125,8 @@ def decide(approval_id: str, *, decision: str, role: str, user: str, comment: st
         raise ApprovalError(400, f"Decision must be one of {sorted(allowed)}")
     if not user.strip():
         raise ApprovalError(400, "Approver name is required")
+    if a["gate"] == "PLANNER_DECISION" and decision == "APPROVED":
+        _check_planner_choice(a, data or {})
     db.execute("UPDATE approvals SET status=?, decided_at=?, decided_by=?, decided_role=?, comment=?, decision_json=? WHERE approval_id=?",
                (decision, db.utcnow(), user, role, comment, json.dumps(data or {}), approval_id))
     trace.record(component="ApprovalEngine", event="approval_decided", workflow_id=a["workflow_id"], trace_id=a["trace_id"],

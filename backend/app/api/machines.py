@@ -24,6 +24,14 @@ def _active_wf() -> dict[str, dict[str, Any]]:
     return out
 
 
+def _last_wf() -> dict[str, dict[str, Any]]:
+    """Most recent workflow per machine, whatever its status (so a stopped or escalated one is not shown as 'no work')."""
+    out: dict[str, dict[str, Any]] = {}
+    for r in db.query("SELECT workflow_id, machine_id, status, stage, waiting_reason FROM workflows ORDER BY created_at DESC"):
+        out.setdefault(r["machine_id"], r)
+    return out
+
+
 @router.get("/machines")
 def machines(ident: dict = Depends(deny_roles("IT/OT Admin"))) -> dict[str, Any]:
     try:
@@ -31,7 +39,7 @@ def machines(ident: dict = Depends(deny_roles("IT/OT Admin"))) -> dict[str, Any]
     except (DependencyError, ApiError) as e:
         raise dependency_http(e)
     fleet.ensure_fresh()
-    res, active = fleet.results(), _active_wf()
+    res, active, last = fleet.results(), _active_wf(), _last_wf()
     wo_rows = db.query("SELECT machine_id, state_json FROM workflows")
     wo_by_m: dict[str, str] = {}
     for r in wo_rows:
@@ -50,7 +58,8 @@ def machines(ident: dict = Depends(deny_roles("IT/OT Admin"))) -> dict[str, Any]
                     "anomaly_score": ml.get("anomaly_score"), "risk": ml.get("risk"), "predicted_failure_window": ml.get("predicted_failure_window"),
                     "main_signals": ml.get("main_signals", []), "model_version": ml.get("model_version"), "ml_is_stub": ml.get("is_stub"),
                     "latest_ts": r.get("latest_ts"), "spark": r.get("spark"), "data_quality": r.get("data_quality"), "scan_error": r.get("error") or r.get("ml_error"),
-                    "active_workflow": active.get(m["machine_id"]), "active_work_order": wo_by_m.get(m["machine_id"])})
+                    "active_workflow": active.get(m["machine_id"]), "last_workflow": last.get(m["machine_id"]),
+                    "active_work_order": wo_by_m.get(m["machine_id"])})
     return {"machines": out, "scan": fleet.status()}
 
 

@@ -1,3 +1,4 @@
+import { ViewLink } from "../components/ViewLink";
 import { Database, ScrollText, Search } from "../components/icons";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -48,7 +49,7 @@ export default function Audit() {
                       <tbody>{data.map((e) => (
                         <tr key={e.id}>
                           <td className="small tnum">{fmtTs(e.ts).slice(5)}</td><td className="small tnum muted">{fmtTs(e.sim_ts).slice(5)}</td>
-                          <td><div className="machine-cell">{e.workflow_id?.startsWith("MW-") ? <Link className="id" to={`/workflows/${e.workflow_id}`}>{e.workflow_id}</Link> : <span className="id">{e.workflow_id}</span>}<span className="id">{e.trace_id}</span></div></td>
+                          <td><div className="machine-cell">{e.workflow_id?.startsWith("MW-") ? <ViewLink className="id" to={`/workflows/${e.workflow_id}`}>{e.workflow_id}</ViewLink> : <span className="id">{e.workflow_id}</span>}<span className="id">{e.trace_id}</span></div></td>
                           <td className="id small">{e.machine_id}</td><td className="small">{e.component}</td><td className="small id">{e.event}</td>
                           <td className="small">{e.decision}{e.approval_id && <div className="id muted">{e.approval_id}</div>}</td>
                           <td className="small id muted">{[e.sop_version, e.model_version, e.prompt_version].filter(Boolean).join(" · ")}</td>

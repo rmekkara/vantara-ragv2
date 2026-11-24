@@ -100,6 +100,27 @@ All numbers use `font-variant-numeric: tabular-nums`.
 | `--t-footnote` | 12 / 16 / 400 | Meta lines |
 | `--t-caption` | 11 / 13 / 500 / +0.02em | Table headers, chip labels (sentence case, not uppercase) |
 
+### 3d. Revision 5: "Slate studio" (supersedes the ground and panel material of 3c)
+
+Direction: adapted from a reference finance dashboard the product owner supplied: matte, grainy slate surfaces,
+a roomy navigation rail with one lit item, a big greeting, a hero card holding the next decision, and data shown as
+ring gauges, a donut and a smooth trend line. The house rules stay: square corners, one blue family, red/orange
+only for risk, no people imagery. Implemented as a layer in `design/studio.css`, loaded after `material.css`.
+
+| Layer | Treatment |
+|---|---|
+| Ground | Matte charcoal slate (`#1b1d25` dark, `#e7e9ef` light), two faint blue glows at opposite corners, and a fixed film-grain overlay (SVG fractal noise, 5–7.5 % opacity). |
+| Panels | Opaque matte slate, slightly lighter than the ground, with a top-to-bottom gradient, a 1 px lit top edge, a hairline rim and a long soft shadow. No backdrop blur. |
+| Shell | Sidebar and toolbar sit on the ground, split from the content by hairlines. Nav rows are 40 px; the active page is a lit blue gradient block with a glow and white text. The sidebar ends in an "Advisory only" card with brand art and, for roles that can open it, an Audit trail button straddling its lower edge. |
+| Home | Greeting by sim-clock time of day ("Good morning, Maintenance Manager"), then a hero card: what is waiting on this role, the first item and its action, with the brand art (logo blades, floating chips, blurred reflection). Fleet roles get a main column (watch list with health rings, 48 h trend of the most at-risk machine, plant floor, jobs) and a 360 px rail (fleet-risk donut, queue). |
+| Data visuals (`components/gauges.tsx`) | Ring: a gradient disc with the value inside a thin progress ring. Donut: segments with gaps and a white marker at each start, the share of normal machines in the centre, a legend with counts. Trend: Catmull-Rom curve with a fading area fill, dashed grid, "now" in a pill and a hover tooltip. Tone: blue normal, orange watch, red high risk. |
+| Corners | Still square. Rings and donuts are charts, so they are round. |
+| Readability (5.1) | White text only on fills that reach 4.5:1 or more (lit blue `#3a63d8 → #4b55d6`, darker ring discs). Body 14 px, small text 12.5 px, nothing under 12 px. Labels in sentence case, no tiny letter-spaced capitals. Grain sits behind the panels, never over text. Figures (sim clock, high risk, waiting, Plant 2 link) live inside the hero card. Locked controls keep full-strength text and show the reason ("Product Owner only"). |
+| Layout and overflow (5.3) | Menus and listboxes render at the top level (portal, fixed position) against their trigger: they flip upward when there is more room above, stay inside the window and scroll internally, so no container can clip them. Widths: ≥ 1024 px full sidebar; 768–1023 px icon rail (approvals count as a corner badge, safety card hidden); < 768 px slim 56 px icon rail (navigation is never removed). Toolbar drops chip labels, then low-priority chips, and truncates the role name; it is never wider than the window. Wide tables scroll inside their panel; IDs never wrap mid-code. The sign-in page fits a phone. Checked with an automated clipping scan of every role's pages at 1440, 1280, 1024, 800 and 375 px. |
+| Status colour (5.2) | Replaces the ISA-101 grey-first rule at the product owner's request: healthy states (Online, Up, Approved, Done) are green, waiting or watch states orange, faults and high risk red, informational blue. Colour always comes with a word. All status text passes 4.5:1 in both themes. |
+
+Fallbacks: reduced transparency → no grain. Reduced motion → the brand art does not float.
+
 ### 3c. Revision 4: "Glass control room" (supersedes the glass limits of 3a/3b)
 
 Direction: the app is a control room seen through glass. Every panel is a slab of liquid glass over a calm floor-grid

@@ -1,9 +1,10 @@
+import { ViewLink } from "../components/ViewLink";
 import { CalendarClock, CalendarRange, Clock, Send } from "../components/icons";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { fmtTs, useApi } from "../api";
 import { Segmented } from "../components/controls";
-import MachinePicker from "../components/MachinePicker";
+import MachinePicker, { useScopedMachine } from "../components/MachinePicker";
 import { Swap } from "../components/motion";
 import { ShiftTimeline } from "../components/viz";
 import { Badge, CardHead, Empty, Err, PageHead, PageSkeleton } from "../components/ui";
@@ -13,7 +14,7 @@ const COLORS: Record<string, string> = { "P1-CRITICAL": "#B3261E", "P2-HIGH": "#
 
 export default function Planning() {
   const [sp, setSp] = useSearchParams();
-  const [machine, setMachine] = useState(sp.get("machine") || "P2-VMC-02");
+  const [machine, setMachine] = useScopedMachine(sp.get("machine"), "P2-VMC-02");
   const [dur, setDur] = useState("8");
   const { data, error } = useApi<any>(machine ? `/api/planning/${machine}?duration_hours=${dur}&days=7` : null, 15000);
   const now = data ? new Date(data.sim_clock).getTime() : 0;
@@ -52,7 +53,7 @@ export default function Planning() {
                 <CardHead title="Maintenance requests" icon={Send} />
                 {data.requests.map((r: any) => (
                   <div key={r.workflow_id + r.request_id} style={{ marginBottom: 10 }}>
-                    <div className="row"><Link className="id" to={`/workflows/${r.workflow_id}`}>{r.workflow_id}</Link><Badge s={r.status} /></div>
+                    <div className="row"><ViewLink className="id" to={`/workflows/${r.workflow_id}`}>{r.workflow_id}</ViewLink><Badge s={r.status} /></div>
                     <div className="small muted">{r.request_id} · requested {fmtTs(r.start)} · {r.planner_message}</div>
                     {r.selected && <div className="small">Confirmed window {fmtTs(r.selected.start)}</div>}
                   </div>

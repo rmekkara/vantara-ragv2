@@ -55,6 +55,8 @@ DEFAULT_SETTINGS: dict[str, object] = {
     "actionable_risk_levels": ["HIGH"],
     "anomaly_high": 0.70,
     "anomaly_medium": 0.45,
+    "r2_anomaly_high": 0.85,
+    "r2_anomaly_medium": 0.55,
     "confidence_continue": 0.80,
     "confidence_review": 0.60,
     "planner_notice_hours": 48,
@@ -73,10 +75,26 @@ DEFAULT_SETTINGS: dict[str, object] = {
     "sop_withdrawn": [],
 }
 
+# Allowed range for each numeric setting (inclusive). A value outside it is refused, so a cleared or mistyped
+# field can never switch a guardrail off (e.g. stale_feed_hours = 0 would mark every feed stale).
+SETTING_LIMITS: dict[str, tuple[float, float]] = {
+    "anomaly_high": (0.05, 1.0), "anomaly_medium": (0.0, 1.0), "r2_anomaly_high": (0.05, 1.0), "r2_anomaly_medium": (0.0, 1.0),
+    "confidence_continue": (0.05, 1.0), "confidence_review": (0.0, 1.0),
+    "planner_notice_hours": (1, 720), "procurement_notice_days": (1, 90), "approval_expiry_hours": (1, 720),
+    "max_orchestrator_steps": (10, 200), "read_retries": (0, 10), "retry_backoff_base_s": (0.0, 30.0), "http_timeout_s": (0.5, 60.0),
+    "stale_feed_hours": (1, 168), "default_repair_hours": (0.5, 72.0), "parts_min_history_share": (0.0, 1.0),
+}
+# (lower, higher): the first must stay below the second.
+SETTING_ORDER: list[tuple[str, str]] = [("anomaly_medium", "anomaly_high"), ("r2_anomaly_medium", "r2_anomaly_high"),
+                                         ("confidence_review", "confidence_continue")]
+RISK_LEVELS = ("HIGH", "MEDIUM", "LOW")
+
 SETTING_DESCRIPTIONS: dict[str, str] = {
     "actionable_risk_levels": "ML risk levels that start the maintenance workflow automatically",
-    "anomaly_high": "Anomaly score at or above which risk = HIGH (ML adapter config)",
-    "anomaly_medium": "Anomaly score at or above which risk = MEDIUM",
+    "anomaly_high": "Stand-in scorer: anomaly score at or above which risk = HIGH (calibrated to the stand-in's own score scale)",
+    "anomaly_medium": "Stand-in scorer: anomaly score at or above which risk = MEDIUM",
+    "r2_anomaly_high": "R2 model: anomaly score at or above which risk = HIGH (R2 score.py, selected evaluation threshold)",
+    "r2_anomaly_medium": "R2 model: anomaly score at or above which risk = MEDIUM (R2 score.py; below = LOW)",
     "confidence_continue": "Diagnosis confidence at or above which the workflow continues automatically",
     "confidence_review": "Diagnosis confidence at or above which Maintenance Manager review is requested (below: human diagnosis)",
     "planner_notice_hours": "Planner notice target (synthetic interviews: ~48 h)",

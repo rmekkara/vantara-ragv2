@@ -25,7 +25,7 @@ export default function WorkOrders() {
                   <thead><tr><th>Work order</th><th>Status</th><th>Machine</th><th>Issue</th><th>Priority</th><th>Window</th><th className="num">Hours</th><th>Parts</th><th>SOPs</th><th className="num">Conf.</th><th>Scheduled</th><th>Job</th></tr></thead>
                   <tbody>
                     {data.work_orders.map((w: any) => (
-                      <tr key={w.workflow_id} className={open ? "clickable" : ""} onClick={() => open ? nav(`/workflows/${w.workflow_id}`) : nav("/")}>
+                      <tr key={w.workflow_id} className={open ? "clickable" : ""} onClick={open ? () => nav(`/workflows/${w.workflow_id}`) : undefined}>
                         <td><div className="machine-cell"><span className="id">{w.cmms_id ?? "Not created"}</span><span className="id">{w.workflow_id}</span></div></td>
                         <td><Badge s={w.workflow_status === "WAITING_WORK_ORDER_APPROVAL" ? "WAITING_APPROVAL" : w.status} /></td>
                         <td className="id">{w.machine_id}</td><td className="small">{w.draft.failure_mode.replace(/_/g, " ").toLowerCase()}</td><td>{w.draft.priority}</td>

@@ -1,3 +1,4 @@
+import { ViewLink } from "../components/ViewLink";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   BookOpen, CalendarClock, ChevronDown, ClipboardCheck, FileText, FlaskConical, Gauge, LineChart, ListChecks, Package, RotateCcw,
@@ -341,7 +342,7 @@ export default function WorkflowDetail() {
     catch (e) { toast({ tone: "bad", title: "Could not resume", detail: (e as Error).message }); }
   }
   async function cancel() {
-    const ok = await confirm({ title: "Cancel this workflow?", body: "Pending approvals are cancelled and queued actions discarded. Writes already confirmed in enterprise systems are not undone.", confirmLabel: "Cancel workflow", tone: "danger", icon: <span className="icon-chip" style={{ ["--c" as any]: "var(--red)", width: 40, height: 40, borderRadius: 12 }}><XCircle size={20} /></span> });
+    const ok = await confirm({ title: "Cancel this workflow?", body: "Pending approvals are cancelled and queued actions discarded. Writes already confirmed in enterprise systems are not undone.", confirmLabel: "Cancel workflow", cancelLabel: "Keep workflow", tone: "danger", icon: <span className="icon-chip" style={{ ["--c" as any]: "var(--red)", width: 40, height: 40, borderRadius: 12 }}><XCircle size={20} /></span> });
     if (!ok) return;
     try { await api(`/api/workflows/${id}/cancel`, { method: "POST" }); toast({ tone: "warn", title: "Workflow cancelled", detail: id, cue: "success" }); reload(); }
     catch (e) { toast({ tone: "bad", title: "Could not cancel", detail: (e as Error).message }); }
@@ -352,7 +353,7 @@ export default function WorkflowDetail() {
       <PageHead
         eyebrow={<><Link to="/workflows">Workflows</Link><span>›</span><span className="id">{s.trace_id}</span></>}
         title={<span className="row" style={{ gap: 12 }}><span className="id" style={{ fontSize: 26, fontFamily: "var(--font)", letterSpacing: "-0.02em" }}>{s.workflow_id}</span><Badge s={s.status} /></span>}
-        sub={<><Link to={`/machines/${s.machine.machine_id}`}>{s.machine.machine_id}</Link> · {s.machine.model} · {s.trigger.source === "operator" ? `operator report “${s.trigger.symptom}”` : "historian warning"}</>}
+        sub={<><ViewLink to={`/machines/${s.machine.machine_id}`}>{s.machine.machine_id}</ViewLink> · {s.machine.model} · {s.trigger.source === "operator" ? `operator report “${s.trigger.symptom}”` : "historian warning"}</>}
         actions={<>
           <AnimatePresence>{["HELD_DEPENDENCY", "QUEUED_OFFLINE"].includes(s.status) && <motion.span key="r" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}><button className="primary" onClick={resume}><RotateCcw size={14} /> Retry now</button></motion.span>}</AnimatePresence>
           {!terminal && role === "Maintenance Manager" && <button className="danger" onClick={cancel}><XCircle size={14} /> Cancel</button>}

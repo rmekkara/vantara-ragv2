@@ -82,3 +82,17 @@ def test_person_names_masked():
     rows = [{"wo_number": "W1", "technician": "Suresh Yadav", "work_notes": "Suresh Yadav replaced fan"}]
     out = mask_people(rows)
     assert "technician" not in out[0] and "Suresh" not in out[0]["work_notes"]
+
+
+def test_settings_reject_values_that_disable_guardrails():
+    """A cleared or mistyped setting is refused, never stored (stale_feed_hours = 0 would mark every feed stale)."""
+    import pytest as _pt
+    from app import db
+    before = db.get_settings()
+    for bad in ({"stale_feed_hours": 0}, {"stale_feed_hours": ""}, {"anomaly_high": 1.5}, {"anomaly_medium": 0.9},
+                {"confidence_review": 0.95}, {"actionable_risk_levels": []}, {"actionable_risk_levels": ["SEVERE"]}, {"curveball_enabled": "no"}):
+        with _pt.raises(ValueError):
+            db.update_settings(bad)
+    assert db.get_settings() == before
+    assert db.update_settings({"stale_feed_hours": 4})["stale_feed_hours"] == 4
+    db.update_settings({"stale_feed_hours": before["stale_feed_hours"]})

@@ -79,7 +79,17 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   let data: unknown = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
   if (!res.ok) throw new ApiError(res.status, data);
+  if ((opts.method ?? "GET") !== "GET") dataChanged();
   return data as T;
+}
+
+/* After any successful write, every mounted useApi reloads at once (and again shortly after, because
+   workflows continue in the background), so counters, the hero card and lists never show stale state. */
+const changeListeners = new Set<() => void>();
+let changeTimers: number[] = [];
+export function dataChanged() {
+  changeTimers.forEach((t) => window.clearTimeout(t));
+  changeTimers = [150, 1500, 4000].map((ms) => window.setTimeout(() => changeListeners.forEach((l) => l()), ms));
 }
 
 /** Fetch + optional polling. Returns {data, error, loading, reload}. */
@@ -103,9 +113,10 @@ export function useApi<T = any>(path: string | null, pollMs = 0) {
   useEffect(() => {
     alive.current = true;
     load();
-    if (!pollMs) return () => { alive.current = false; };
+    changeListeners.add(load);
+    if (!pollMs) return () => { alive.current = false; changeListeners.delete(load); };
     const t = setInterval(load, pollMs);
-    return () => { alive.current = false; clearInterval(t); };
+    return () => { alive.current = false; clearInterval(t); changeListeners.delete(load); };
   }, [load, pollMs]);
   return { data, error, loading, reload: load };
 }

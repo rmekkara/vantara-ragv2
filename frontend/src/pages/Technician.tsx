@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api, useApi } from "../api";
 import { Segmented } from "../components/controls";
-import MachinePicker from "../components/MachinePicker";
+import MachinePicker, { useScopedMachine } from "../components/MachinePicker";
 import { Badge, Notice, PageHead, Stub } from "../components/ui";
 import { dur, ease } from "../design/motion";
 
@@ -14,7 +14,7 @@ const TYPE: Record<string, [string, any]> = { ANSWER: ["ok", BookOpen], REFUSED:
 
 export default function Technician() {
   const [sp] = useSearchParams();
-  const [machine, setMachine] = useState(sp.get("machine") || "P1-VMC-04");
+  const [machine, setMachine] = useScopedMachine(sp.get("machine"));
   const [q, setQ] = useState("");
   const [mode, setMode] = useState<"simple" | "full">("simple");
   const [lang, setLang] = useState<"en" | "hi">("en");
@@ -25,6 +25,7 @@ export default function Technician() {
 
   async function ask(question: string) {
     if (!question.trim() || busy) return;
+    if (!machine) { setErr("Choose a machine first."); return; }
     setBusy(true); setErr(null);
     try {
       const r = await api<any>("/api/technician/ask", { method: "POST", body: { machine_id: machine, question, simple: mode === "simple", language: lang } });
@@ -51,7 +52,7 @@ export default function Technician() {
             {busy ? <RefreshCw size={15} className="spin" /> : <ArrowUp size={16} />}
           </button>
         </form>
-        <div className="row" style={{ marginTop: 10 }}>{EXAMPLES.map((x) => <button key={x} style={{ height: 26, fontSize: 12, borderRadius: 13 }} disabled={busy} onClick={() => ask(x)}>{x}</button>)}</div>
+        <div className="row" style={{ marginTop: 10 }}>{EXAMPLES.map((x) => <button key={x} style={{ height: 32, fontSize: 13 }} disabled={busy} onClick={() => ask(x)}>{x}</button>)}</div>
       </div>
       <Notice tone="bad" show={!!err}>{err}</Notice>
       <div style={{ marginTop: 16 }}>

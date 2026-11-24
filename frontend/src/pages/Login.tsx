@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { setIdentity } from "../api";
 import { sfx } from "../sfx";
 import { Avatar } from "../components/Avatar";
@@ -19,6 +20,8 @@ const PLANTS: [string, string][] = [["P1", "Plant 1 Â· Pune"], ["P2", "Plant 2 Â
 
 /** Sign-in page. Demo shortcut: pick a persona card instead of typing an ID and password (not production IAM). */
 export default function Login() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [plant, setPlant] = useState("P2");
   const [crew, setCrew] = useState("A");
   const [chosen, setChosen] = useState<Role | null>(null);
@@ -40,6 +43,8 @@ export default function Login() {
     const scoped = PLANT_SCOPED.includes(role);
     setChosen(role);
     sfx.signin();
+    // every sign-in starts on the new role's home page, never on a page left open by the previous role
+    if (location.pathname !== "/") navigate("/", { replace: true });
     window.setTimeout(() => setIdentity({ role, user: ROLE_INFO[role].handle + (scoped ? `.${plant.toLowerCase()}${role === "Technician" ? crew.toLowerCase() : ""}` : ""), plant: scoped ? plant : null, crew: role === "Technician" ? crew : null }), 240);
   }
 
