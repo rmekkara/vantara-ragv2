@@ -22,6 +22,7 @@ python -m venv .venv
 cd frontend; npm install; cd ..
 copy .env.example .env      # then set MOCK_API_KEY and API_KEY (instructor key is in provided/README.md)
 python scripts\eval_ml_baseline.py   # writes backend/eval/ml_baseline_eval.json (honest back-test)
+python scripts\eval_parts.py         # writes backend/eval/parts_eval.json (parts accuracy vs. real work orders)
 .\scripts\start_all.ps1              # mock API :8000, backend :8100, app :5173
 python scripts\health_check.py
 ```
@@ -67,7 +68,7 @@ backend/app/
   api/             FastAPI routes (see below)
 frontend/          React + TypeScript + Vite, 13 pages
 tests/             unit, guardrail, integration (against the real mock API)
-scripts/           start_all, reset_demo, health_check, eval_ml_baseline, demo_cli
+scripts/           start_all, reset_demo, health_check, eval_ml_baseline, eval_parts, demo_cli
 docs/              implementation package specs (source priority, architecture, contracts, guardrails...)
 ```
 
@@ -140,6 +141,11 @@ The orchestration graph does not change when a stub is replaced. Stubs are label
 - Recall within 72 h: 68.6 %. False-positive rate: 0.06 % of ~280k healthy machine-hours. Alert-episode precision: 26 %.
 
 This is consistent with the presentation's finding that the current sensor set puts the 70 % target at risk; the Observability page always shows the measured value. RAG metrics come from R3's own evaluation (34 labelled cases, 33 passed): Hit@5 0.875 (below the 0.90 target), current-SOP citation 1.0, citation correctness 1.0, restricted-content leakage 0, escalation recall 1.0. Model-match retrieval as a separate metric and P95 retrieval latency are still "not measured".
+
+`scripts/eval_parts.py` measures the **correct parts ≥ 90 %** target: it replays the app's own diagnosis (R3 RAG + R4 parts validation) 24 h before every labelled failure and compares the recommended parts with the parts used on that failure's real work order. 18 of the 35 work orders record no parts in the instructor log, so 17 are scored:
+
+- **Exact part set: 0/17 = 0 % — target ≥ 90 % is NOT met.**
+- Only 6 of the 17 get a parts recommendation 24 h ahead (the rest escalate for human diagnosis). Of those: precision 90 %, recall 53 %; 5 of 6 miss only the grease or hydraulic oil the technicians also used. Failure mode correct in 5 of 6.
 
 Other success gates, as implemented and tested: current-SOP citation in work orders is re-checked live (Observability); HV / confined-space procedural steps are never emitted (tests/test_safety.py); PR > ₹2 lakh cannot be released without the Procurement Manager (backend + mock API, tests); no machine-control code path exists (AST test).
 

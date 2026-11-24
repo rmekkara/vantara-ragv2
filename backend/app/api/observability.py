@@ -92,6 +92,8 @@ def summary(ident: dict = Depends(can_view("observability"))) -> dict[str, Any]:
         risk_dist[k] = risk_dist.get(k, 0) + 1
     eval_file = Path(ENV.eval_dir) / "ml_baseline_eval.json"
     ml_eval = json.loads(eval_file.read_text()) if eval_file.exists() else None
+    parts_file = Path(ENV.eval_dir) / "parts_eval.json"
+    parts_eval = json.loads(parts_file.read_text()) if parts_file.exists() else None
     pend = db.query("SELECT gate, COUNT(*) n, MIN(requested_at) oldest FROM approvals WHERE status='PENDING' GROUP BY gate")
     actions = db.query("SELECT action_type, status, COUNT(*) n, SUM(attempts) attempts FROM action_records GROUP BY action_type, status")
     return {
@@ -117,6 +119,7 @@ def summary(ident: dict = Depends(can_view("observability"))) -> dict[str, Any]:
                                  else ["Hit@5", "correct machine-model retrieval", "P95 retrieval latency (labelled eval set)"]),
                 "note": ("Retrieval metrics below are R3's own evaluation (34 labelled cases), reported as delivered."
                          if get_diagnosis_adapter().name == "R3-rag" else "Retrieval quality metrics require R3's labelled evaluation set; not fabricated here.")},
+        "parts": parts_eval,
         "sensor": sensor,
         "cost": {"llm_calls": 0, "tokens": 0, "cost_per_workflow_inr": 0.0, "note": "No LLM is configured: explanations are deterministic templates."},
         "runtime": runtime.state(), "faults": faults.get(),

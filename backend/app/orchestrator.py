@@ -188,24 +188,31 @@ def _defer_cloud_step(s: dict[str, Any], stage: str, reason: str) -> Step:
     return Step("wait", "QUEUED_OFFLINE", reason)
 
 
-def n_diagnosis(s: dict[str, Any]) -> Step:
-    now = _sim(s)
-    if curveball.enabled() and s["machine"]["machine_id"].startswith("P2") and action_layer.plant2_offline():
-        return _defer_cloud_step(s, "DIAGNOSIS", "Plant 2 cloud link down: cloud diagnosis deferred")
-    t0 = time.perf_counter()
-    try:
-        res, hist, catalogue = dx_agent.run(machine=s["machine"], ml=s["ml"], sim_now=now, symptom=s["trigger"].get("symptom"))
-    except RAGUnavailable as e:
-        _ev(s, "DiagnosisAgent", "rag_unavailable", status="FAILED", error=str(e))
-        return Step("wait", "HELD_DEPENDENCY", f"RAG/diagnosis unavailable: no unsupported diagnosis - held for retry/escalation ({e})")
+def diagnose_with_parts(machine: dict[str, Any], ml: dict[str, Any], now: pd.Timestamp, symptom: str | None) -> tuple[dict[str, Any], list, Any]:
+    """Diagnosis adapter + R4 parts validation (keep only evidence-backed parts).
+    Shared by the workflow and scripts/eval_parts.py so the evaluation measures the real path."""
+    res, hist, catalogue = dx_agent.run(machine=machine, ml=ml, sim_now=now, symptom=symptom)
     d = res.model_dump()
-    # R4 parts validation: whatever the adapter proposed, keep only evidence-backed parts.
     sop_ref = d.get("sop") or {}
     cand = next((c for c in d.get("sop_candidates") or [] if c.get("eligible")), None) or {}
     kept, report = parts_rule.validate(required=d["required_parts"], failure_mode=d.get("failure_mode"), history=hist, catalogue=catalogue,
                                        sop_doc_id=sop_ref.get("doc_id") or cand.get("doc_id"), sop_version=sop_ref.get("version") or cand.get("version"),
                                        min_share=float(db.setting("parts_min_history_share")))
     d["required_parts"], d["parts_validation"] = kept, report
+    return d, hist, res
+
+
+def n_diagnosis(s: dict[str, Any]) -> Step:
+    now = _sim(s)
+    if curveball.enabled() and s["machine"]["machine_id"].startswith("P2") and action_layer.plant2_offline():
+        return _defer_cloud_step(s, "DIAGNOSIS", "Plant 2 cloud link down: cloud diagnosis deferred")
+    t0 = time.perf_counter()
+    try:
+        d, hist, res = diagnose_with_parts(s["machine"], s["ml"], now, s["trigger"].get("symptom"))
+    except RAGUnavailable as e:
+        _ev(s, "DiagnosisAgent", "rag_unavailable", status="FAILED", error=str(e))
+        return Step("wait", "HELD_DEPENDENCY", f"RAG/diagnosis unavailable: no unsupported diagnosis - held for retry/escalation ({e})")
+    report = d["parts_validation"]
     s["diagnosis"] = d
     s["_history_count"] = len(hist)
     if res.is_stub and "RAG" not in s["stubs_in_use"]:

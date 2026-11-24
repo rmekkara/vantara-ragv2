@@ -101,6 +101,34 @@ export default function Observability() {
                 <Notice tone="info">Not measured yet (needs R3's labelled set): {o.rag.not_measured.join(", ")}. Not fabricated here.</Notice>
               </div>
             </div>
+            <div className="panel" style={{ marginTop: 16 }}>
+              <CardHead title="Parts accuracy · labelled failures" icon={Target} trailing={o.parts ? <span className="small muted">{o.parts.diagnosis_adapter} + R4 validation · run {o.parts.generated_at.slice(0, 10)}</span> : null} />
+              {o.parts ? (() => {
+                const pa = o.parts.all, pp = o.parts.pilot_imm_vmc;
+                return (
+                  <>
+                    <div className="row" style={{ alignItems: "baseline", gap: 8 }}>
+                      <b style={{ fontSize: 34, fontWeight: 700, letterSpacing: "-0.03em", color: o.parts.meets_target ? "var(--green)" : "var(--red)" }}>{pct(pa.exact_match_rate)}</b>
+                      <span className="muted">exactly the right parts · {pa.exact_match} of {pa.scored} scored failures</span>
+                    </div>
+                    <Meter value={pa.exact_match_rate ?? 0} target={o.parts.target_exact_match} />
+                    <Notice tone={o.parts.meets_target ? "ok" : "bad"} icon={Target}>{o.parts.meets_target ? "Meets the ≥ 90% target." : "Target ≥ 90% is not met — reported honestly, not tuned to pass."}</Notice>
+                    <table style={{ marginTop: 4 }}>
+                      <thead><tr><th /><th className="num">All classes</th><th className="num">Pilot IMM + VMC</th></tr></thead>
+                      <tbody>
+                        <tr><td>Labelled failures · with parts recorded in the log</td><td className="num">{pa.failures} · {pa.scored}</td><td className="num">{pp.failures} · {pp.scored}</td></tr>
+                        <tr><td>Parts recommended 24 h before failure</td><td className="num">{pa.recommendations_made}</td><td className="num">{pp.recommendations_made}</td></tr>
+                        <tr><td>Precision · recommended parts that were used</td><td className="num">{pct(pa.part_precision)}</td><td className="num">{pct(pp.part_precision)}</td></tr>
+                        <tr><td>Recall · used parts that were recommended</td><td className="num">{pct(pa.part_recall)}</td><td className="num">{pct(pp.part_recall)}</td></tr>
+                        <tr><td>Missed only grease / hydraulic oil</td><td className="num">{pa.missing_only_consumables}</td><td className="num">{pp.missing_only_consumables}</td></tr>
+                        <tr><td>Failure mode correct (when recommended)</td><td className="num">{pct(pa.failure_mode_accuracy)}</td><td className="num">{pct(pp.failure_mode_accuracy)}</td></tr>
+                      </tbody>
+                    </table>
+                    <div className="small muted" style={{ marginTop: 8 }}>{o.parts.definition} {pa.no_parts_recorded} labelled work orders record no parts and cannot be scored.</div>
+                  </>
+                );
+              })() : <Empty icon={Target}>No evaluation yet — run <span className="id">scripts/eval_parts.py</span>.</Empty>}
+            </div>
             <div className="grid g2" style={{ marginTop: 16 }}>
               <div className="panel tight">
                 <CardHead title="Dependency calls" icon={Network} />
