@@ -8,15 +8,16 @@ import { dur, ease, popover } from "../design/motion";
 /* ------------------------------------------------------------------ Popover (menus, listbox) */
 export function Popover({ open, onClose, children, align = "right", width }: { open: boolean; onClose: () => void; children: ReactNode; align?: "left" | "right"; width?: number }) {
   const ref = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose; // parents pass inline handlers; keep the effect keyed on `open` only
   useEffect(() => {
     if (!open) return;
-    sfx.open();
-    const onDoc = (e: MouseEvent) => { if (ref.current && !ref.current.parentElement?.contains(e.target as Node)) onClose(); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onDoc = (e: MouseEvent) => { if (ref.current && !ref.current.parentElement?.contains(e.target as Node)) closeRef.current(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeRef.current(); };
     document.addEventListener("mousedown", onDoc);
     document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); };
-  }, [open, onClose]);
+  }, [open]);
   return (
     <AnimatePresence>
       {open && (
@@ -30,7 +31,7 @@ export function Popover({ open, onClose, children, align = "right", width }: { o
 }
 
 /* ------------------------------------------------------------------ Toasts */
-type Toast = { id: number; tone: "ok" | "bad" | "info" | "warn"; title: string; detail?: string };
+type Toast = { id: number; tone: "ok" | "bad" | "info" | "warn"; title: string; detail?: string; cue?: "success" };
 const ToastCtx = createContext<(t: Omit<Toast, "id">) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
 const TONE_ICON = { ok: [CheckCircle2, "var(--green)"], bad: [XCircle, "var(--red)"], info: [Info, "var(--accent)"], warn: [AlertTriangle, "var(--orange)"] } as const;
@@ -41,7 +42,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const dismiss = useCallback((id: number) => setItems((l) => l.filter((t) => t.id !== id)), []);
   const push = useCallback((t: Omit<Toast, "id">) => {
     const id = ++seq.current;
-    if (t.tone === "ok") sfx.success(); else if (t.tone === "bad") sfx.error(); else if (t.tone === "warn") sfx.warn();
+    // sound only for outcomes that matter: refusals/failures always; success only when the caller marks a decision
+    if (t.tone === "bad") sfx.error(); else if (t.cue === "success") sfx.success();
     setItems((l) => [...l.slice(-3), { ...t, id }]);
     setTimeout(() => dismiss(id), t.tone === "bad" ? 7000 : 4000);
   }, [dismiss]);

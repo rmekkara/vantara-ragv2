@@ -238,9 +238,6 @@ tbody tr:hover td { background: color-mix(in srgb, var(--accent) 7%, transparent
   .persona-card:hover { transform: none; }
 }
 
-/* text that sits directly on the 3D backdrop gets its own small glass strip so it stays readable */
-.login-foot, .login-head p { justify-self: center; padding: 4px 12px; background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--edge); }
-.login-foot { width: fit-content; margin-inline: auto; }
 .page-head h1, .status-line { text-shadow: 0 1px 12px var(--bg); }
 
 /* brand lock-up: mark + wordmark */

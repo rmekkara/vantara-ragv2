@@ -3,10 +3,10 @@ import {
   Activity, AlertOctagon, Boxes, CalendarClock, Check, ClipboardList, Clock, Factory, FlaskConical, HardHat, LayoutGrid, IconType,
   Radio, ScrollText, Server, Settings2, ShieldCheck, ShoppingCart, Wrench, Workflow, ChevronDown, Lock, LogOut, VolumeMute, VolumeUp,
 } from "./components/icons";
-import { ReactNode, useState, useSyncExternalStore } from "react";
+import { ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { fmtTs, scopeLabel, setIdentity, signOut, useApi, useIdentity, useSession } from "./api";
-import { PERSONAS, ROLE_INFO, View, canView, viewForPath } from "./roles";
+import { PERSONAS, ROLE_GATES, ROLE_INFO, Role, View, canView, viewForPath } from "./roles";
 import { Avatar } from "./components/Avatar";
 import { Wordmark } from "./components/Logo";
 import { Page, Presence, Swap } from "./components/motion";
@@ -110,7 +110,7 @@ function RoleMenu() {
         </div>
         <div className="menu-sep" />
         <div role="menu">
-          <button role="menuitem" className="menu-item" onClick={() => { setOpen(false); sfx.signout(); signOut(); }}><LogOut size={15} color="var(--label-2)" />Switch role / sign out</button>
+          <button role="menuitem" className="menu-item" onClick={() => { setOpen(false); signOut(); }}><LogOut size={15} color="var(--label-2)" />Switch role / sign out</button>
         </div>
       </Popover>
     </div>
@@ -134,7 +134,7 @@ function Guard({ view, children }: { view: View; children: ReactNode }) {
 function SoundToggle() {
   const on = useSyncExternalStore(sfx.subscribe, () => sfx.enabled);
   return (
-    <button className="sfx-toggle" data-sfx="off" aria-pressed={on} aria-label={on ? "Sound cues on - mute" : "Sound cues muted - turn on"} title={on ? "Mute sound cues" : "Turn sound cues on"}
+    <button className="sfx-toggle" aria-pressed={on} aria-label={on ? "Sound cues on - mute" : "Sound cues muted - turn on"} title={on ? "Mute sound cues" : "Turn sound cues on"}
       onClick={() => sfx.setEnabled(!on)}>
       {on ? <VolumeUp size={16} /> : <VolumeMute size={16} />}
     </button>
@@ -188,9 +188,31 @@ const ROUTES: [string, View, ReactNode][] = [
   ["/audit", "audit", <Audit />], ["/demo", "demo", <DemoLab />], ["/settings", "settings", <Settings />],
 ];
 
+/** "Needs you" cue: one soft ping when something NEW lands in this role's own queue (not for what
+    was already there at sign-in, and never more than once every 5 s). Approvers: approvals for their
+    gates. Technicians: a job handed over to (or newly assigned to) their crew. Shift supervisors: a
+    job ready for handover or a closed job waiting to go back into production. */
+function useNeedsYouCue(role: Role, pending: any[] | null) {
+  const jobRole = role === "Technician" || role === "Shift Supervisor";
+  const { data: wos } = useApi<any>(jobRole ? "/api/work-orders" : null, 8000);
+  const seen = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    let keys: string[] | null = null;
+    if (ROLE_GATES[role].length && pending) keys = pending.filter((a) => ROLE_GATES[role].includes(a.gate)).map((a) => a.approval_id);
+    else if (jobRole && wos) {
+      const wanted = role === "Technician" ? ["PLANNED", "HANDED_OVER"] : ["PLANNED", "CLOSED"];
+      keys = (wos.work_orders ?? []).filter((w: any) => w.job && wanted.includes(w.job.status)).map((w: any) => `${w.workflow_id}:${w.job.status}`);
+    }
+    if (!keys) return;
+    if (seen.current && keys.some((k) => !seen.current!.has(k))) sfx.needsYou();
+    seen.current = new Set(keys);
+  }, [role, pending, wos, jobRole]);
+}
+
 function Shell() {
   const { role } = useIdentity();
   const { data: pend } = useApi<any[]>(canView(role, "approvals") ? "/api/approvals?status=PENDING" : null, 5000);
+  useNeedsYouCue(role, pend);
   const loc = useLocation();
   return (
     <motion.div className="shell" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}>

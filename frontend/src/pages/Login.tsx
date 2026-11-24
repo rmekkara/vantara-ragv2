@@ -52,7 +52,6 @@ export default function Login() {
             <div><b>Vantara</b><span>Maintenance</span></div>
           </div>
           <h1>Sign in</h1>
-          <p>Choose your role. This is a demo, so there is no ID or password.</p>
         </header>
 
         <div className="login-scope" role="group" aria-label="Sign-in options">
@@ -65,7 +64,7 @@ export default function Login() {
             const p = PERSONAS[r], Icon = ROLE_ICON[r], scoped = PLANT_SCOPED.includes(r);
             const scope = scoped ? (r === "Technician" ? `${plant} · Crew ${crew}` : plant) : "All plants";
             return (
-              <motion.button key={r} type="button" data-sfx="own" className={`persona-card ${chosen === r ? "chosen" : ""}`} disabled={!!chosen} onClick={() => signIn(r)}
+              <motion.button key={r} type="button" className={`persona-card ${chosen === r ? "chosen" : ""}`} disabled={!!chosen} onClick={() => signIn(r)}
                 initial={{ opacity: 0, y: 10 }} animate={{ opacity: chosen && chosen !== r ? 0.4 : 1, y: 0, scale: chosen === r ? 0.98 : 1 }}
                 transition={{ duration: 0.3, ease: ease.out, delay: chosen ? 0 : 0.05 + i * 0.03 }}
                 aria-label={`Sign in as ${r}, ${scope}`}>
@@ -95,7 +94,6 @@ export default function Login() {
           })}
         </div>
 
-        <footer className="login-foot">Demo sign-in, not production identity management. The server still checks every role on every request.</footer>
       </div>
     </motion.div>
   );

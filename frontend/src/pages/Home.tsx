@@ -55,7 +55,7 @@ function useQueue(role: Role) {
   const ownsFleet = role === "Maintenance Manager";
   async function start(id: string) {
     setBusy(id);
-    try { const r = await api<any>("/api/workflows", { method: "POST", body: { machine_id: id } }); toast({ tone: "ok", title: "Workflow started", detail: `${r.workflow_id} · ${id}` }); nav(`/workflows/${r.workflow_id}`); }
+    try { const r = await api<any>("/api/workflows", { method: "POST", body: { machine_id: id } }); toast({ tone: "ok", title: "Workflow started", detail: `${r.workflow_id} · ${id}`, cue: "success" }); nav(`/workflows/${r.workflow_id}`); }
     catch (e) { toast({ tone: "bad", title: "Could not start", detail: (e as Error).message }); }
     finally { setBusy(null); }
   }
@@ -241,7 +241,7 @@ function SafetyPanel({ now }: { now: string }) {
     setBusy(d.doc_id + d.version);
     try {
       await api("/api/sops/approval", { method: "POST", body: { doc_id: d.doc_id, version: d.version, withdrawn: withdraw, reason: withdraw ? "Withdrawn by EHS pending review" : "Reinstated by EHS after review" } });
-      toast({ tone: "ok", title: `${d.doc_id} v${d.version} ${withdraw ? "withdrawn" : "reinstated"}`, detail: "Recorded in the audit trail." }); reload();
+      toast({ tone: "ok", title: `${d.doc_id} v${d.version} ${withdraw ? "withdrawn" : "reinstated"}`, detail: "Recorded in the audit trail.", cue: "success" }); reload();
     } catch (e) { toast({ tone: "bad", title: "Not changed", detail: (e as Error).message }); }
     finally { setBusy(null); }
   }

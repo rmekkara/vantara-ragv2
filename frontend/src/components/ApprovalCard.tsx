@@ -24,7 +24,7 @@ export default function ApprovalCard({ a, onDone }: { a: any; onDone?: () => voi
     if (a.gate === "PLANNER_DECISION" && decision === "APPROVED") data = choice.startsWith("cp-") ? { choice: "counter_proposal", index: Number(choice.slice(3)) } : { choice };
     try {
       await api(`/api/approvals/${a.approval_id}/decision`, { method: "POST", body: { decision, comment, data } });
-      toast({ tone: decision === "REJECTED" ? "warn" : "ok", title: `${decision === "APPROVED" ? "Approved" : decision === "REJECTED" ? "Rejected" : "Acknowledged"} — ${a.gate_label}`, detail: `${a.workflow_id} · recorded in the audit trail` });
+      toast({ tone: decision === "REJECTED" ? "warn" : "ok", title: `${decision === "APPROVED" ? "Approved" : decision === "REJECTED" ? "Rejected" : "Acknowledged"} — ${a.gate_label}`, detail: `${a.workflow_id} · recorded in the audit trail`, cue: "success" });
       onDone?.();
     } catch (e) {
       setErr((e as Error).message);

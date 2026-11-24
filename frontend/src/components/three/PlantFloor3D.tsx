@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { PLANT_WORDS } from "../ui";
 import { disposeScene, isDark, loop, makeRenderer, prefersReducedMotion, radialTexture, studioEnvironment } from "./scene";
-import { sfx } from "../../sfx";
 
 type M = { machine_id: string; plant: string; plant_name: string; line: string; machine_class: string; model: string; risk?: string; health_score?: number;
   pilot?: boolean; active_workflow?: { status: string } | null; data_quality?: { issues?: string[] } };
@@ -183,7 +182,7 @@ export default function PlantFloor3D({ machines, onSelect }: { machines: M[]; on
       sway.tx = ptr.x * 0.12; sway.ty = ptr.y * 0.06;
     };
     const onLeave = () => { ptr.set(9, 9); sway.tx = sway.ty = 0; };
-    const onClick = () => { if (hovered) { sfx.press(); selectRef.current(hovered.userData.machine.machine_id); } };
+    const onClick = () => { if (hovered) selectRef.current(hovered.userData.machine.machine_id); };
     canvas.current.addEventListener("pointermove", onMove);
     canvas.current.addEventListener("pointerleave", onLeave);
     canvas.current.addEventListener("click", onClick);
@@ -202,7 +201,6 @@ export default function PlantFloor3D({ machines, onSelect }: { machines: M[]; on
         hovered = g;
         canvas.current!.style.cursor = g ? "pointer" : "default";
         setHover(g ? g.userData.machine : null);
-        if (g) sfx.tick();
       }
       lift.forEach((v, grp) => {
         const nv = v + ((grp === hovered ? 0.35 : 0) - v) * 0.2;

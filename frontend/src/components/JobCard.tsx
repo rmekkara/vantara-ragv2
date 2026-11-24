@@ -22,9 +22,9 @@ export function JobCard({ w, onChange }: { w: any; onChange: () => void }) {
   const working = ["HANDED_OVER", "IN_PROGRESS"].includes(job.status);
   const open = job.steps.filter((s: any) => !s.done).length;
 
-  async function post(key: string, path: string, body: unknown, ok: string) {
+  async function post(key: string, path: string, body: unknown, ok: string, decision = false) {
     setBusy(key);
-    try { await api(path, { method: "POST", body }); toast({ tone: "ok", title: ok }); onChange(); }
+    try { await api(path, { method: "POST", body }); toast({ tone: "ok", title: ok, ...(decision ? { cue: "success" as const } : {}) }); onChange(); }
     catch (e) { toast({ tone: "bad", title: "Not done", detail: (e as Error).message }); }
     finally { setBusy(null); }
   }
@@ -62,7 +62,7 @@ export function JobCard({ w, onChange }: { w: any; onChange: () => void }) {
           <>
             <Link to={`/technician?machine=${w.machine_id}`}><button><Wrench size={14} /> Ask the assistant</button></Link>
             <button className="primary" disabled={!mineCrew || !working || open > 0 || !!busy}
-              onClick={() => post("close", `/api/jobs/${w.workflow_id}/close`, { note: "" }, "Job closed — CMMS updated")}>
+              onClick={() => post("close", `/api/jobs/${w.workflow_id}/close`, { note: "" }, "Job closed — CMMS updated", true)}>
               {busy === "close" ? <RefreshCw size={14} className="spin" /> : <Check size={14} />} Close job
             </button>
             <span className="small muted"><Swap k={`${job.status}${open}`} inline>
@@ -73,11 +73,11 @@ export function JobCard({ w, onChange }: { w: any; onChange: () => void }) {
         {id.role === "Shift Supervisor" && (
           <>
             <button className={job.status === "PLANNED" ? "primary" : ""} disabled={job.status !== "PLANNED" || !!busy}
-              onClick={() => post("ho", `/api/jobs/${w.workflow_id}/handover`, { note: "Machine stopped and isolated per LOTO" }, "Machine handed over to maintenance")}>
+              onClick={() => post("ho", `/api/jobs/${w.workflow_id}/handover`, { note: "Machine stopped and isolated per LOTO" }, "Machine handed over to maintenance", true)}>
               Hand machine over
             </button>
             <button className={job.status === "CLOSED" ? "primary" : ""} disabled={job.status !== "CLOSED" || !!busy}
-              onClick={() => post("ret", `/api/jobs/${w.workflow_id}/return`, { note: "" }, "Machine back in production")}>
+              onClick={() => post("ret", `/api/jobs/${w.workflow_id}/return`, { note: "" }, "Machine back in production", true)}>
               Return to production
             </button>
           </>

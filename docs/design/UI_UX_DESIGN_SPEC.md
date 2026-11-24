@@ -115,6 +115,7 @@ abnormal, red/orange only for risk, accent only for the thing you act on.
 | Liquid glass panels | Translucent surface (dark 0.6 / light 0.56) + blur 26 px + saturation; a 1 px specular rim on the top and left edges and a fixed diagonal sheen. (A pointer-following highlight was tried and removed at the product owner's request.) |
 | Soft press controls | Buttons, chips and segmented thumbs are raised: light top edge, soft drop shadow. On press they sink 1 px and the shadow turns inward. Inputs, selects, segmented tracks, tabs and table headers are inset wells. Primary buttons glow faintly in the accent. |
 | 2.5D tilt | KPI tiles, role cards and job cards tilt up to 4° toward the pointer (perspective transform), settling back on leave. |
+| Sound | Events, not interactions: success for consequential decisions, error for refusals, a "needs you" ping for new items in your own queue, a sign-in chime. Routine input is silent. Mute in the toolbar. Details: `docs/design/sfx_prompt_package.md` §4. |
 | Type | Space Grotesk for page titles and big numbers; Inter for everything else; mono for IDs. |
 | Corners | Still square (product decision from revision 2). Softness comes from light and shadow, not radius. |
 | Gradients | Inside materials (glass sheen, pillow shading) and the blurred ground only. |

@@ -56,7 +56,7 @@ export default function MachineDetail() {
     try {
       const r = await api<any>("/api/workflows", { method: "POST", body: { machine_id: id, source: operator ? "operator" : "historian", symptom: operator ? symptom : null,
         requested_start: reqStart ? `${reqStart}:00+05:30` : null } });
-      toast({ tone: "ok", title: "Workflow started", detail: r.workflow_id });
+      toast({ tone: "ok", title: "Workflow started", detail: r.workflow_id, cue: "success" });
       nav(`/workflows/${r.workflow_id}`);
     } catch (e) { toast({ tone: "bad", title: "Could not start workflow", detail: (e as Error).message }); }
     finally { setBusy(false); }

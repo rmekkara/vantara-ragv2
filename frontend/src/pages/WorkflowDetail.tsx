@@ -343,7 +343,7 @@ export default function WorkflowDetail() {
   async function cancel() {
     const ok = await confirm({ title: "Cancel this workflow?", body: "Pending approvals are cancelled and queued actions discarded. Writes already confirmed in enterprise systems are not undone.", confirmLabel: "Cancel workflow", tone: "danger", icon: <span className="icon-chip" style={{ ["--c" as any]: "var(--red)", width: 40, height: 40, borderRadius: 12 }}><XCircle size={20} /></span> });
     if (!ok) return;
-    try { await api(`/api/workflows/${id}/cancel`, { method: "POST" }); toast({ tone: "warn", title: "Workflow cancelled", detail: id }); reload(); }
+    try { await api(`/api/workflows/${id}/cancel`, { method: "POST" }); toast({ tone: "warn", title: "Workflow cancelled", detail: id, cue: "success" }); reload(); }
     catch (e) { toast({ tone: "bad", title: "Could not cancel", detail: (e as Error).message }); }
   }
 
