@@ -7,7 +7,7 @@ import {
   Package as CPackage, Play as CPlay, Portfolio, Radio as CRadio, Receipt as CReceipt, RecentlyViewed, Renew, Report, RequestQuote, Reset, Rule, Scales,
   Search as CSearch, Security, Send as CSend, ServerDns, Settings, SettingsAdjust, ShoppingCart as CShoppingCart, Snowflake as CSnowflake,
   Stethoscope as CStethoscope, Target as CTarget, Task, TaskComplete, Temperature, Time, Timer as CTimer, Tools, Translate, TrashCan, UserAdmin,
-  UserFollow, UserProfile, Logout, Login as CLogin, Warning, WarningAlt, WarningDiamond, WarningHex, Waveform, Wifi as CWifi,
+  UserFollow, UserProfile, Logout, Login as CLogin, VolumeUp as CVolumeUp, VolumeMute as CVolumeMute, Warning, WarningAlt, WarningDiamond, WarningHex, Waveform, Wifi as CWifi,
 } from "@carbon/icons-react";
 import { CSSProperties, ComponentType } from "react";
 
@@ -36,7 +36,7 @@ export const Activity = wrap(CActivity), AlertOctagon = wrap(WarningHex), AlertT
   SlidersHorizontal = wrap(SettingsAdjust), Snowflake = wrap(CSnowflake), Stethoscope = wrap(CStethoscope), Target = wrap(CTarget), Thermometer = wrap(Temperature),
   Timer = wrap(CTimer), Trash2 = wrap(TrashCan), TrendingUp = wrap(CArrowUpRight), Truck = wrap(DeliveryTruck), UserCheck = wrap(UserFollow),
   UserCog = wrap(UserAdmin), Waves = wrap(Waveform), Wifi = wrap(CWifi), Workflow = wrap(DecisionTree), Wrench = wrap(Tools), X = wrap(Close),
-  XCircle = wrap(CloseOutline), Zap = wrap(Flash), LogOut = wrap(Logout), LogIn = wrap(CLogin);
+  XCircle = wrap(CloseOutline), Zap = wrap(Flash), LogOut = wrap(Logout), LogIn = wrap(CLogin), VolumeUp = wrap(CVolumeUp), VolumeMute = wrap(CVolumeMute);
 
 /* ---- custom machine-class glyphs (24x24, stroke = currentColor, square caps) ---- */
 const glyph = (paths: JSX.Element): IconType => ({ size = 16, color, style, className }: IconProps) => (

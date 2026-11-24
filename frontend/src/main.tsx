@@ -3,6 +3,12 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import "./design/tokens.css";
+import "./design/material.css";
+import { installMaterialEffects } from "./design/liquid";
+import { installPressSounds } from "./sfx";
+
+installPressSounds();
+installMaterialEffects();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

@@ -1,9 +1,9 @@
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from "framer-motion";
 import {
   Activity, AlertOctagon, Boxes, CalendarClock, Check, ClipboardList, Clock, Factory, FlaskConical, HardHat, LayoutGrid, IconType,
-  Radio, ScrollText, Server, Settings2, ShieldCheck, ShoppingCart, Wrench, Workflow, ChevronDown, Lock, LogOut,
+  Radio, ScrollText, Server, Settings2, ShieldCheck, ShoppingCart, Wrench, Workflow, ChevronDown, Lock, LogOut, VolumeMute, VolumeUp,
 } from "./components/icons";
-import { ReactNode, useState } from "react";
+import { ReactNode, useState, useSyncExternalStore } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { fmtTs, scopeLabel, setIdentity, signOut, useApi, useIdentity, useSession } from "./api";
 import { PERSONAS, ROLE_INFO, View, canView, viewForPath } from "./roles";
@@ -21,6 +21,7 @@ import Machines from "./pages/Machines";
 import Observability from "./pages/Observability";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
+import { sfx } from "./sfx";
 import Planning from "./pages/Planning";
 import Procurement from "./pages/Procurement";
 import Settings from "./pages/Settings";
@@ -109,7 +110,7 @@ function RoleMenu() {
         </div>
         <div className="menu-sep" />
         <div role="menu">
-          <button role="menuitem" className="menu-item" onClick={() => { setOpen(false); signOut(); }}><LogOut size={15} color="var(--label-2)" />Switch role / sign out</button>
+          <button role="menuitem" className="menu-item" onClick={() => { setOpen(false); sfx.signout(); signOut(); }}><LogOut size={15} color="var(--label-2)" />Switch role / sign out</button>
         </div>
       </Popover>
     </div>
@@ -130,6 +131,16 @@ function Guard({ view, children }: { view: View; children: ReactNode }) {
   );
 }
 
+function SoundToggle() {
+  const on = useSyncExternalStore(sfx.subscribe, () => sfx.enabled);
+  return (
+    <button className="sfx-toggle" data-sfx="off" aria-pressed={on} aria-label={on ? "Sound cues on - mute" : "Sound cues muted - turn on"} title={on ? "Mute sound cues" : "Turn sound cues on"}
+      onClick={() => sfx.setEnabled(!on)}>
+      {on ? <VolumeUp size={16} /> : <VolumeMute size={16} />}
+    </button>
+  );
+}
+
 function Toolbar() {
   const id = useIdentity();
   const { data: st } = useApi<any>("/api/demo/state", 5000);
@@ -146,6 +157,7 @@ function Toolbar() {
       <span className="chip pilot"><Radio size={14} /><span className="chip-label">Pilot</span><b>IMM + VMC</b></span>
       {id.plant && <span className="chip"><Factory size={14} /><span className="chip-label opt">Your plant</span><b>{id.plant}</b></span>}
       <span className="spacer" />
+      <SoundToggle />
       <RoleMenu />
     </header>
   );

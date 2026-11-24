@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
+import { sfx } from "../sfx";
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from "./icons";
 import { ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -9,6 +10,7 @@ export function Popover({ open, onClose, children, align = "right", width }: { o
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
+    sfx.open();
     const onDoc = (e: MouseEvent) => { if (ref.current && !ref.current.parentElement?.contains(e.target as Node)) onClose(); };
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("mousedown", onDoc);
@@ -39,6 +41,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const dismiss = useCallback((id: number) => setItems((l) => l.filter((t) => t.id !== id)), []);
   const push = useCallback((t: Omit<Toast, "id">) => {
     const id = ++seq.current;
+    if (t.tone === "ok") sfx.success(); else if (t.tone === "bad") sfx.error(); else if (t.tone === "warn") sfx.warn();
     setItems((l) => [...l.slice(-3), { ...t, id }]);
     setTimeout(() => dismiss(id), t.tone === "bad" ? 7000 : 4000);
   }, [dismiss]);

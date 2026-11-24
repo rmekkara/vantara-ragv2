@@ -1,4 +1,8 @@
-import { ReactNode, useMemo, useState } from "react";
+import { ReactNode, Suspense, lazy, useMemo, useState } from "react";
+import { Segmented } from "../components/controls";
+import { webglAvailable } from "../components/three/webgl";
+
+const PlantFloor3D = lazy(() => import("../components/three/PlantFloor3D"));
 import { Link, useNavigate } from "react-router-dom";
 import { api, fmtTs, inr, inrShort, pct, scopeLabel, useApi, useIdentity } from "../api";
 import { JobCard } from "../components/JobCard";
@@ -93,9 +97,22 @@ function FloorMap({ machines }: { machines: any[] }) {
     }
     return Object.entries(by).sort();
   }, [machines]);
+  const nav = useNavigate();
+  const [mode, setMode] = useState<"3d" | "grid">(() => {
+    try { const v = localStorage.getItem("vantara.floor"); if (v === "3d" || v === "grid") return v; } catch { /* ignore */ }
+    return webglAvailable() ? "3d" : "grid";
+  });
+  const pick = (v: "3d" | "grid") => { setMode(v); try { localStorage.setItem("vantara.floor", v); } catch { /* ignore */ } };
   return (
     <div className="panel">
-      <CardHead title="Plant floor" trailing={<span className="small muted">Grey = normal · coloured edge = needs attention · outlined = outside pilot</span>} />
+      <CardHead title="Plant floor" trailing={<Segmented label="Floor view" value={mode} onChange={pick} options={[["3d", "3D floor"], ["grid", "Grid"]]} />} />
+      {mode === "3d" ? (
+        <Suspense fallback={<div className="floor3d" />}>
+          <PlantFloor3D machines={machines} onSelect={(id) => nav(`/machines/${id}`)} />
+          <div className="small muted" style={{ marginTop: 10 }}>Grey = normal · red cap and glow = high risk, no work started · orange = watch · blue = work under way. Hover to identify, click to open.</div>
+        </Suspense>
+      ) : (<>
+      <div className="small muted" style={{ marginBottom: 8 }}>Grey = normal · coloured edge = needs attention · outlined = outside pilot</div>
       <div className="floor">
         {plants.map(([code, p]) => (
           <div className="floor-plant" key={code}>
@@ -123,6 +140,7 @@ function FloorMap({ machines }: { machines: any[] }) {
           </div>
         ))}
       </div>
+      </>)}
     </div>
   );
 }

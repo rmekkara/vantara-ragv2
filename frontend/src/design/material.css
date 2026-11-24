@@ -1,0 +1,234 @@
+/* Revision 4 - "Glass control room" material layer (docs/design/UI_UX_DESIGN_SPEC.md §3c).
+   Loaded after tokens.css. Every surface is liquid glass over a calm floor-grid ground;
+   controls are soft pillows you press into; inputs are wells pressed into the glass.
+   Corners stay square: softness comes from light and shadow. */
+
+:root {
+  --font-display: "Space Grotesk", "Inter", "Segoe UI Variable Display", system-ui, sans-serif;
+  /* light theme: frosted porcelain */
+  --bg: #dfe5ec;
+  --surface: #f6f8fa;
+  --surface-2: #eef2f6;
+  --label: #10151c;
+  --label-2: rgba(24, 34, 48, 0.78);
+  --label-3: rgba(24, 34, 48, 0.7);
+  --separator: rgba(24, 34, 48, 0.1);
+  --fill: rgba(24, 34, 48, 0.06);
+  --fill-hover: rgba(24, 34, 48, 0.1);
+  --accent: #0a6ee6; --accent-fill: #0a63d1; --accent-fill-hover: #0956b8; --link: #0757b5;
+  --glass: rgba(255, 255, 255, 0.56);
+  --glass-strong: rgba(250, 252, 254, 0.88);
+  --glass-solid: rgba(248, 250, 252, 0.94);
+  --material-sidebar: rgba(255, 255, 255, 0.5);
+  --material-toolbar: rgba(255, 255, 255, 0.46);
+  --blur: blur(26px) saturate(165%);
+  --rim: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 1px 0 0 rgba(255, 255, 255, 0.55), inset 0 -1px 0 rgba(24, 34, 48, 0.05);
+  --edge: 0 0 0 1px rgba(24, 34, 48, 0.07);
+  --lift: 0 18px 40px -12px rgba(20, 32, 48, 0.22), 0 2px 6px rgba(20, 32, 48, 0.06);
+  --sheen: rgba(255, 255, 255, 0.55);
+  --pillow: linear-gradient(180deg, #ffffff 0%, #eef2f6 100%);
+  --pillow-hover: linear-gradient(180deg, #ffffff 0%, #f5f8fb 100%);
+  --pillow-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(24, 34, 48, 0.08), 0 1px 2px rgba(20, 32, 48, 0.1), 0 4px 10px -2px rgba(20, 32, 48, 0.12);
+  --pressed: inset 0 2px 5px rgba(20, 32, 48, 0.2), inset 0 0 0 1px rgba(24, 34, 48, 0.1);
+  --well: rgba(24, 34, 48, 0.055);
+  --well-shadow: inset 0 2px 4px rgba(20, 32, 48, 0.12), inset 0 0 0 1px rgba(24, 34, 48, 0.06), 0 1px 0 rgba(255, 255, 255, 0.85);
+  --primary: linear-gradient(180deg, #3c8cff 0%, #0a63d1 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 0 1px rgba(6, 64, 150, 0.5), 0 6px 16px -4px rgba(10, 99, 209, 0.55);
+  --shadow-card: var(--rim), var(--edge), var(--lift);
+  --shadow-pop: var(--rim), var(--edge), 0 24px 50px -10px rgba(20, 32, 48, 0.3);
+  --thumb: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #070b11; --surface: #121922; --surface-2: #18212c;
+    --label: #eef2f7; --label-2: rgba(214, 224, 236, 0.8); --label-3: rgba(214, 224, 236, 0.66);
+    --separator: rgba(255, 255, 255, 0.08); --fill: rgba(255, 255, 255, 0.06); --fill-hover: rgba(255, 255, 255, 0.1);
+    --accent: #4c95ff; --accent-fill: #1f6fe0; --accent-fill-hover: #2a7cf0; --link: #7db4ff;
+    --glass: rgba(16, 23, 32, 0.6); --glass-strong: rgba(18, 26, 36, 0.86); --glass-solid: rgba(16, 23, 32, 0.94);
+    --material-sidebar: rgba(10, 15, 22, 0.55); --material-toolbar: rgba(10, 15, 22, 0.5);
+    --rim: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 1px 0 0 rgba(255, 255, 255, 0.04), inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+    --edge: 0 0 0 1px rgba(0, 0, 0, 0.45);
+    --lift: 0 22px 48px -14px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.35);
+    --sheen: rgba(255, 255, 255, 0.06);
+    --pillow: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.035) 100%);
+    --pillow-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.06) 100%);
+    --pillow-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.5), 0 2px 3px rgba(0, 0, 0, 0.35), 0 6px 14px -4px rgba(0, 0, 0, 0.5);
+    --pressed: inset 0 2px 6px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.45);
+    --well: rgba(0, 0, 0, 0.3);
+    --well-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.05);
+    --primary: linear-gradient(180deg, #4c95ff 0%, #1f63d1 100%);
+    --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.5), 0 8px 22px -6px rgba(46, 125, 255, 0.65);
+    --shadow-pop: var(--rim), var(--edge), 0 28px 60px -12px rgba(0, 0, 0, 0.8);
+    --thumb: #2b3644;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #070b11; --surface: #121922; --surface-2: #18212c;
+  --label: #eef2f7; --label-2: rgba(214, 224, 236, 0.8); --label-3: rgba(214, 224, 236, 0.66);
+  --separator: rgba(255, 255, 255, 0.08); --fill: rgba(255, 255, 255, 0.06); --fill-hover: rgba(255, 255, 255, 0.1);
+  --accent: #4c95ff; --accent-fill: #1f6fe0; --accent-fill-hover: #2a7cf0; --link: #7db4ff;
+  --glass: rgba(16, 23, 32, 0.6); --glass-strong: rgba(18, 26, 36, 0.86); --glass-solid: rgba(16, 23, 32, 0.94);
+  --material-sidebar: rgba(10, 15, 22, 0.55); --material-toolbar: rgba(10, 15, 22, 0.5);
+  --rim: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 1px 0 0 rgba(255, 255, 255, 0.04), inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+  --edge: 0 0 0 1px rgba(0, 0, 0, 0.45);
+  --lift: 0 22px 48px -14px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.35);
+  --sheen: rgba(255, 255, 255, 0.06);
+  --pillow: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.035) 100%);
+  --pillow-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.06) 100%);
+  --pillow-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.5), 0 2px 3px rgba(0, 0, 0, 0.35), 0 6px 14px -4px rgba(0, 0, 0, 0.5);
+  --pressed: inset 0 2px 6px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.45);
+  --well: rgba(0, 0, 0, 0.3);
+  --well-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.05);
+  --primary: linear-gradient(180deg, #4c95ff 0%, #1f63d1 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.5), 0 8px 22px -6px rgba(46, 125, 255, 0.65);
+  --shadow-pop: var(--rim), var(--edge), 0 28px 60px -12px rgba(0, 0, 0, 0.8);
+  --thumb: #2b3644;
+  color-scheme: dark;
+}
+
+/* ---------------------------------------------------------------- stage: a calm, static plant-floor ground
+   (no 3D background: a faint floor grid gives the glass something to sit on without moving) */
+body {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-attachment: fixed;
+}
+:root { --grid-line: rgba(24, 34, 48, 0.045); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --grid-line: rgba(255, 255, 255, 0.028); } }
+:root[data-theme="dark"] { --grid-line: rgba(255, 255, 255, 0.028); }
+.shell, .login { position: relative; z-index: 1; background: transparent; }
+
+/* ---------------------------------------------------------------- liquid glass surfaces */
+.panel, .kpi, .persona-card, .popover, .dialog, .toast, .job-glass {
+  position: relative;
+  background-color: var(--glass);
+  background-image: linear-gradient(140deg, var(--sheen) 0%, transparent 34%);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: var(--rim), var(--edge), var(--lift);
+}
+.popover, .dialog, .toast { background-color: var(--glass-strong); }
+.panel { padding: var(--space-5) var(--space-5); }
+.panel.tight { padding: 0; overflow: hidden; }
+.kpis { gap: var(--space-4); }
+.kpi { padding: var(--space-4) var(--space-4) var(--space-4); gap: 4px; }
+.grid { gap: var(--space-5); }
+.panel + .panel { margin-top: var(--space-5); }
+
+.sidebar {
+  background-color: var(--material-sidebar);
+  background-image: linear-gradient(170deg, var(--sheen), transparent 30%);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  border-right: none; box-shadow: inset -1px 0 0 var(--separator), 8px 0 30px -18px rgba(0, 0, 0, 0.5);
+}
+.toolbar {
+  background-color: var(--material-toolbar);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  border-bottom: none; box-shadow: inset 0 -1px 0 var(--separator), 0 10px 30px -20px rgba(0, 0, 0, 0.6);
+}
+
+/* ---------------------------------------------------------------- type */
+h1, .kpi b, .persona-name, .login-head h1, .brand-text b { font-family: var(--font-display); }
+h1 { font-weight: 600; letter-spacing: -0.03em; font-size: 30px; line-height: 36px; }
+.kpi b { font-weight: 600; font-size: 28px; line-height: 32px; letter-spacing: -0.03em; }
+.page-head .sub { color: var(--label-2); }
+
+/* ---------------------------------------------------------------- soft pillows: press into the glass */
+button, .btn, .chip, .role-trigger {
+  background: var(--pillow); box-shadow: var(--pillow-shadow); color: var(--label);
+  transition: box-shadow 140ms var(--ease-out), transform 140ms var(--ease-out), background 140ms ease, opacity 140ms ease;
+}
+button:hover:not(:disabled), .role-trigger:hover { background: var(--pillow-hover); }
+button:active:not(:disabled), .role-trigger:active { transform: translateY(1px); box-shadow: var(--pressed); background: var(--well); }
+button.primary { background: var(--primary); box-shadow: var(--primary-shadow); color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.18); }
+button.primary:hover:not(:disabled) { background: var(--primary); filter: brightness(1.08); }
+button.primary:active:not(:disabled) { box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.45); filter: brightness(0.95); }
+button.danger { color: color-mix(in srgb, var(--red) 80%, var(--label)); }
+button.plain, .menu-item, .tabs button, .segmented button, .toast button, .login-role, .floor3d-mode button { background: transparent; box-shadow: none; }
+button.plain:hover, .menu-item:hover { background: var(--fill); }
+button.plain:active, .menu-item:active { box-shadow: var(--pressed); background: var(--well); transform: none; }
+button:disabled { opacity: 0.45; }
+.chip { height: 30px; }
+
+/* ---------------------------------------------------------------- wells: pressed into the glass */
+input, select, textarea { background: var(--well); border: none; box-shadow: var(--well-shadow); color: var(--label); }
+input:focus, select:focus, textarea:focus { box-shadow: var(--well-shadow), 0 0 0 2px var(--accent); }
+.segmented { background: var(--well); box-shadow: var(--well-shadow); padding: 3px; }
+.segmented .thumb { background: var(--pillow); box-shadow: var(--pillow-shadow); }
+:root:not([data-theme="light"]) .segmented .thumb { background: linear-gradient(180deg, #34404f, #283240); }
+:root[data-theme="light"] .segmented .thumb { background: var(--pillow); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .segmented .thumb { background: var(--pillow); } }
+.tabs { background: var(--well); box-shadow: var(--well-shadow); border-bottom: none; padding: 0 4px; }
+.tabs .underline { height: 2px; bottom: 3px; box-shadow: 0 0 10px var(--accent); }
+th { background: var(--glass-solid); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); color: var(--label-3); }
+tbody tr:hover td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+
+/* nav: the active page is pressed into the rail */
+.nav-pill { background: var(--well); box-shadow: var(--pressed); }
+.nav-item.active { color: var(--label); }
+.nav-item.active svg { color: var(--accent); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 60%, transparent)); }
+.nav-count { box-shadow: 0 0 12px rgba(255, 50, 50, 0.55); }
+
+/* icon chips and avatars read as small raised tiles */
+.icon-chip { box-shadow: var(--pillow-shadow); background: var(--pillow); color: color-mix(in srgb, var(--c, var(--accent)) 80%, var(--label)); }
+.persona-avatar { box-shadow: var(--pillow-shadow); background: var(--pillow); }
+.empty .empty-icon { background: var(--well); box-shadow: var(--well-shadow); }
+.notice { background-color: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: inset 3px 0 0 var(--c), var(--rim), var(--edge); }
+.chaos-banner { -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); background: color-mix(in srgb, var(--red) 22%, var(--material-toolbar)); }
+.badge { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, transparent); }
+
+/* status glow: abnormal things emit light, normal things don't */
+.kpi.bad b { text-shadow: 0 0 18px color-mix(in srgb, var(--red) 55%, transparent); }
+.tile.bad { box-shadow: inset 3px 0 0 var(--red), var(--pillow-shadow); }
+.tile.warn { box-shadow: inset 3px 0 0 var(--orange), var(--pillow-shadow); }
+.tile { background: var(--pillow); box-shadow: var(--pillow-shadow); }
+.tile:active { box-shadow: var(--pressed); transform: translateY(1px); }
+.queue-item.mine .queue-bar { box-shadow: 0 0 10px var(--accent); }
+.queue-item.bad .queue-bar { box-shadow: 0 0 10px var(--red); }
+
+/* ---------------------------------------------------------------- 2.5D tilt (set by installTilt) */
+.kpi, .tilt { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 240ms var(--ease-out), box-shadow 240ms var(--ease-out); will-change: transform; }
+.kpi:hover, .tilt:hover { box-shadow: var(--rim), var(--edge), var(--lift), 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent); }
+
+/* ---------------------------------------------------------------- 3D plant floor */
+.floor3d { position: relative; height: 440px; margin: 0 calc(-1 * var(--space-5)); overflow: hidden;
+  background: radial-gradient(80% 70% at 50% 40%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%); }
+.floor3d canvas { width: 100%; height: 100%; display: block; }
+.floor3d-labels { position: absolute; inset: 0; pointer-events: none; }
+.floor3d-plant { position: absolute; left: 0; top: 0; font: 600 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--label-2);
+  padding: 3px 8px; background: var(--glass-strong); box-shadow: var(--rim), var(--edge); white-space: nowrap; }
+.floor3d-tip { position: absolute; left: 0; top: 0; display: grid; gap: 1px; padding: 8px 12px; pointer-events: none; min-width: 150px;
+  background: var(--glass-strong); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--shadow-pop);
+  opacity: 0; transition: opacity 140ms ease; font-size: 12px; color: var(--label-2); }
+.floor3d-tip.on { opacity: 1; }
+.floor3d-tip b { font: 600 13px var(--mono); color: var(--label); }
+.floor3d-legend { position: absolute; left: 16px; bottom: 14px; display: flex; gap: 14px; font-size: 11.5px; color: var(--label-2); pointer-events: none; }
+.floor3d-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+
+/* ---------------------------------------------------------------- sign-in on glass */
+.persona-card { background-color: var(--glass); }
+.persona-card:hover { transform: translateY(-3px); box-shadow: var(--rim), var(--edge), var(--lift), 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
+.persona-card:active:not(:disabled) { transform: translateY(1px); box-shadow: var(--pressed); }
+.persona-card.chosen { box-shadow: var(--rim), 0 0 0 2px var(--accent), 0 0 30px -6px var(--accent); }
+.persona-scope { background: var(--well); box-shadow: var(--well-shadow); }
+.login-head h1 { font-size: clamp(26px, 4.2vh, 38px); letter-spacing: -0.035em; }
+
+/* sound toggle */
+.sfx-toggle { width: 30px; padding: 0; flex: none; }
+
+/* ---------------------------------------------------------------- accessibility fallbacks */
+@media (prefers-reduced-transparency: reduce) {
+  .panel, .kpi, .persona-card, .popover, .dialog, .toast, .sidebar, .toolbar, .notice, th { background: var(--surface); background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kpi, .tilt { transform: none !important; transition: none; }
+  .persona-card:hover { transform: none; }
+}
+
+/* text that sits directly on the 3D backdrop gets its own small glass strip so it stays readable */
+.login-foot, .login-head p { justify-self: center; padding: 4px 12px; background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--edge); }
+.login-foot { width: fit-content; margin-inline: auto; }
+.page-head h1, .status-line { text-shadow: 0 1px 12px var(--bg); }

@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { setIdentity } from "../api";
+import { sfx } from "../sfx";
 import { Avatar } from "../components/Avatar";
 import { Segmented } from "../components/controls";
 import { Activity, Briefcase, CalendarClock, Factory, HardHat, IconType, Server, ShoppingCart, UserCheck, UserCog, Wrench } from "../components/icons";
@@ -25,6 +26,7 @@ export default function Login() {
   function signIn(role: Role) {
     const scoped = PLANT_SCOPED.includes(role);
     setChosen(role);
+    sfx.signin();
     window.setTimeout(() => setIdentity({ role, user: ROLE_INFO[role].handle + (scoped ? `.${plant.toLowerCase()}${role === "Technician" ? crew.toLowerCase() : ""}` : ""), plant: scoped ? plant : null, crew: role === "Technician" ? crew : null }), 240);
   }
 
@@ -50,7 +52,7 @@ export default function Login() {
             const p = PERSONAS[r], Icon = ROLE_ICON[r], scoped = PLANT_SCOPED.includes(r);
             const scope = scoped ? (r === "Technician" ? `${plant} · Crew ${crew}` : plant) : "All plants";
             return (
-              <motion.button key={r} type="button" className={`persona-card ${chosen === r ? "chosen" : ""}`} disabled={!!chosen} onClick={() => signIn(r)}
+              <motion.button key={r} type="button" data-sfx="own" className={`persona-card ${chosen === r ? "chosen" : ""}`} disabled={!!chosen} onClick={() => signIn(r)}
                 initial={{ opacity: 0, y: 10 }} animate={{ opacity: chosen && chosen !== r ? 0.4 : 1, y: 0, scale: chosen === r ? 0.98 : 1 }}
                 transition={{ duration: 0.3, ease: ease.out, delay: chosen ? 0 : 0.05 + i * 0.03 }}
                 aria-label={`Sign in as ${r}, ${scope}`}>

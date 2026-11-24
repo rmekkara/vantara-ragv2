@@ -100,6 +100,27 @@ All numbers use `font-variant-numeric: tabular-nums`.
 | `--t-footnote` | 12 / 16 / 400 | Meta lines |
 | `--t-caption` | 11 / 13 / 500 / +0.02em | Table headers, chip labels (sentence case, not uppercase) |
 
+### 3c. Revision 4: "Glass control room" (supersedes the glass limits of 3a/3b)
+
+Direction: the app is a control room seen through glass. Every panel is a slab of liquid glass over a calm floor-grid
+ground; the one 3D element is the live plant floor itself, where depth carries information. Controls are physical: buttons are raised pillows you press down into,
+inputs and tracks are wells pressed into the glass. Status colour discipline from revision 3 stays: grey unless
+abnormal, red/orange only for risk, accent only for the thing you act on.
+
+| Layer | Treatment |
+|---|---|
+| Ground | Static: flat background with a faint 48 px plant-floor grid. (A moving three.js backdrop was tried and removed: it added motion without information.) |
+| Plant floor (three.js, `components/three/PlantFloor3D.tsx`) | Orthographic isometric view of each plant: one slab per plant, a strip per line, one block per machine shaped by class (VMC tall, IMM long, TURN low, GRIND drum). Normal = ceramic grey; HIGH risk = red cap + pulsing floor ring; MEDIUM = orange cap; planned / active work = accent cap. Hover lifts the block and shows a label; click opens the machine. A Grid view (the previous 2D map) stays one click away and is the accessible list. |
+| Liquid glass panels | Translucent surface (dark 0.6 / light 0.56) + blur 26 px + saturation; a 1 px specular rim on the top and left edges and a fixed diagonal sheen. (A pointer-following highlight was tried and removed at the product owner's request.) |
+| Soft press controls | Buttons, chips and segmented thumbs are raised: light top edge, soft drop shadow. On press they sink 1 px and the shadow turns inward. Inputs, selects, segmented tracks, tabs and table headers are inset wells. Primary buttons glow faintly in the accent. |
+| 2.5D tilt | KPI tiles, role cards and job cards tilt up to 4° toward the pointer (perspective transform), settling back on leave. |
+| Type | Space Grotesk for page titles and big numbers; Inter for everything else; mono for IDs. |
+| Corners | Still square (product decision from revision 2). Softness comes from light and shadow, not radius. |
+| Gradients | Allowed only inside materials (glass sheen, pillow shading). Never as page decoration. |
+
+Fallbacks: no WebGL → the plant floor opens in Grid view.
+Reduced transparency → solid surfaces. Reduced motion → no parallax, tilt, drift or pulses.
+
 ### 3b. Revision 3: from generic to plant-specific (supersedes parts of 3a, 4, 5 and 8)
 
 1. **Glass only on the navigation layer** (Apple HIG: Liquid Glass belongs to controls/navigation, not content). Sidebar,
