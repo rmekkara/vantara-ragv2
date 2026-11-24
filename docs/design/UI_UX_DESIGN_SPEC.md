@@ -109,14 +109,15 @@ abnormal, red/orange only for risk, accent only for the thing you act on.
 
 | Layer | Treatment |
 |---|---|
-| Ground | Static: flat background with a faint 48 px plant-floor grid. (A moving three.js backdrop was tried and removed: it added motion without information.) |
+| Ground | Static, heavily blurred field in one colour family: steel-blue light from the top left fading through slate into deep navy (light theme: a soft steel-blue wash). No teal, violet or amber. (Tried and removed: a moving three.js backdrop, a floor grid, a multi-colour field.) |
+| Palette | Navy, steel blue, ice blue and neutrals. Red and orange only for alarms. |
 | Plant floor (three.js, `components/three/PlantFloor3D.tsx`) | Orthographic isometric view of each plant: one slab per plant, a strip per line, one block per machine shaped by class (VMC tall, IMM long, TURN low, GRIND drum). Normal = ceramic grey; HIGH risk = red cap + pulsing floor ring; MEDIUM = orange cap; planned / active work = accent cap. Hover lifts the block and shows a label; click opens the machine. A Grid view (the previous 2D map) stays one click away and is the accessible list. |
 | Liquid glass panels | Translucent surface (dark 0.6 / light 0.56) + blur 26 px + saturation; a 1 px specular rim on the top and left edges and a fixed diagonal sheen. (A pointer-following highlight was tried and removed at the product owner's request.) |
 | Soft press controls | Buttons, chips and segmented thumbs are raised: light top edge, soft drop shadow. On press they sink 1 px and the shadow turns inward. Inputs, selects, segmented tracks, tabs and table headers are inset wells. Primary buttons glow faintly in the accent. |
 | 2.5D tilt | KPI tiles, role cards and job cards tilt up to 4° toward the pointer (perspective transform), settling back on leave. |
 | Type | Space Grotesk for page titles and big numbers; Inter for everything else; mono for IDs. |
 | Corners | Still square (product decision from revision 2). Softness comes from light and shadow, not radius. |
-| Gradients | Allowed only inside materials (glass sheen, pillow shading). Never as page decoration. |
+| Gradients | Inside materials (glass sheen, pillow shading) and the blurred ground only. |
 
 Fallbacks: no WebGL → the plant floor opens in Grid view.
 Reduced transparency → solid surfaces. Reduced motion → no parallax, tilt, drift or pulses.
@@ -187,10 +188,11 @@ performance and legibility without making the material more recognisable.
 
 ## 4. Brand
 
-* **App icon / logo mark** (`components/Logo.tsx`, `public/favicon.svg`): squircle tile (`--radius-xl`), solid
-  ink `#1D1D1F` (dark mode: `#F5F5F7`), with a white "V" whose right stroke continues into a single
-  pulse line — *machine health* (the V of Vantara + a vital sign). Flat, no gradient.
-* **Wordmark:** "Vantara" 15/600 + "Maintenance" 11/500 `--label-2` beneath. Sidebar header only.
+* **Logo mark — "the tolerance gap"** (`components/Logo.tsx`, `public/favicon.svg`, revision 4): a V made of two
+  identical machined blades that meet at the base but never touch. It stands for precision parts fitted to a
+  tolerance, and for what predictive maintenance protects: catching wear before two parts make contact. One flat
+  colour (`currentColor`, the label colour), no gradient, glow or badge. Favicon: white mark on a navy square.
+* **Wordmark:** "Vantara" in Space Grotesk 600, with "MAINTENANCE" in small tracked capitals beneath. Sidebar header and sign-in page.
 * **Icons:** `lucide-react` line icons at 1.75 stroke, 16px in lists / 18px in nav — closest open set to SF Symbols.
   Never use Bot, Brain, Sparkles, Wand icons.
 

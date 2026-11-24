@@ -87,19 +87,29 @@
   color-scheme: dark;
 }
 
-/* ---------------------------------------------------------------- stage: a calm, static plant-floor ground
-   (no 3D background: a faint floor grid gives the glass something to sit on without moving) */
-body {
-  background-color: var(--bg);
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 48px 48px;
-  background-attachment: fixed;
+/* ---------------------------------------------------------------- stage: a static, heavily blurred field in ONE
+   colour family - steel blue light falling from the top left, fading through slate into deep navy.
+   The panels' own blur turns it into a gentle tint. Nothing moves. Palette: navy, steel blue, ice, neutrals;
+   red / orange are reserved for alarms. */
+:root {
+  --bg: #e4e9f0;
+  --field-1: rgba(96, 140, 230, 0.42);   /* steel blue  - main light, top left */
+  --field-2: rgba(150, 175, 215, 0.40);  /* ice slate   - soft fill, right */
+  --field-3: rgba(60, 90, 160, 0.16);    /* deep blue   - weight, bottom */
 }
-:root { --grid-line: rgba(24, 34, 48, 0.045); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --grid-line: rgba(255, 255, 255, 0.028); } }
-:root[data-theme="dark"] { --grid-line: rgba(255, 255, 255, 0.028); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #060a12; --field-1: rgba(48, 92, 200, 0.38); --field-2: rgba(70, 100, 160, 0.20); --field-3: rgba(20, 40, 95, 0.45); } }
+:root[data-theme="dark"] {
+  --bg: #060a12; --field-1: rgba(48, 92, 200, 0.38); --field-2: rgba(70, 100, 160, 0.20); --field-3: rgba(20, 40, 95, 0.45); }
+body { background: var(--bg); }
+body::before {
+  content: ""; position: fixed; inset: -12%; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(62% 58% at 20% 14%, var(--field-1), transparent 72%),
+    radial-gradient(48% 60% at 92% 46%, var(--field-2), transparent 72%),
+    radial-gradient(80% 50% at 50% 104%, var(--field-3), transparent 75%);
+  filter: blur(56px);
+}
 .shell, .login { position: relative; z-index: 1; background: transparent; }
 
 /* ---------------------------------------------------------------- liquid glass surfaces */
@@ -232,3 +242,16 @@ tbody tr:hover td { background: color-mix(in srgb, var(--accent) 7%, transparent
 .login-foot, .login-head p { justify-self: center; padding: 4px 12px; background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim), var(--edge); }
 .login-foot { width: fit-content; margin-inline: auto; }
 .page-head h1, .status-line { text-shadow: 0 1px 12px var(--bg); }
+
+/* brand lock-up: mark + wordmark */
+.brand-text b, .login-brand b { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; }
+.brand-text span, .login-brand span { text-transform: uppercase; letter-spacing: 0.14em; font-size: 9.5px; font-weight: 600; color: var(--label-3); }
+.login-brand b { font-size: 22px; line-height: 24px; }
+.login-brand { gap: 12px; }
+.login-brand svg, .brand svg { color: var(--label); }
+
+/* sign-in: switching plant / crew rolls the scope tag over and pulses the cards it affects */
+.persona-scope-slot { display: inline-grid; justify-items: center; overflow: hidden; margin-top: 4px; padding: 2px 4px 4px; }
+.persona-scope-slot > .persona-scope { grid-area: 1 / 1; margin-top: 0; }
+.persona-pulse { position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 28px -6px var(--accent); }

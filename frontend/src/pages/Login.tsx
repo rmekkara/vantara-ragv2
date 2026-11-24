@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { setIdentity } from "../api";
 import { sfx } from "../sfx";
@@ -22,6 +22,19 @@ export default function Login() {
   const [plant, setPlant] = useState("P2");
   const [crew, setCrew] = useState("A");
   const [chosen, setChosen] = useState<Role | null>(null);
+  // what the last switch affected, so those cards can acknowledge it (plant: 3 plant roles; crew: technician)
+  const [pulse, setPulse] = useState<{ n: number; roles: Role[]; dir: 1 | -1 }>({ n: 0, roles: [], dir: 1 });
+  const PLANT_ORDER = PLANTS.map(([v]) => v);
+  const changePlant = (v: string) => {
+    if (v === plant) return;
+    setPulse((p) => ({ n: p.n + 1, roles: PLANT_SCOPED, dir: PLANT_ORDER.indexOf(v) > PLANT_ORDER.indexOf(plant) ? 1 : -1 }));
+    setPlant(v);
+  };
+  const changeCrew = (v: string) => {
+    if (v === crew) return;
+    setPulse((p) => ({ n: p.n + 1, roles: ["Technician"], dir: v > crew ? 1 : -1 }));
+    setCrew(v);
+  };
 
   function signIn(role: Role) {
     const scoped = PLANT_SCOPED.includes(role);
@@ -35,7 +48,7 @@ export default function Login() {
       <div className="login-inner">
         <header className="login-head">
           <div className="login-brand">
-            <LogoMark size={32} />
+            <LogoMark size={40} />
             <div><b>Vantara</b><span>Maintenance</span></div>
           </div>
           <h1>Sign in</h1>
@@ -43,8 +56,8 @@ export default function Login() {
         </header>
 
         <div className="login-scope" role="group" aria-label="Sign-in options">
-          <label><span>Plant</span><Segmented label="Plant" value={plant} onChange={setPlant} options={PLANTS} /></label>
-          <label><span>Technician crew</span><Segmented label="Technician crew" value={crew} onChange={setCrew} options={[["A", "Crew A"], ["B", "Crew B"]]} /></label>
+          <label><span>Plant</span><Segmented label="Plant" value={plant} onChange={changePlant} options={PLANTS} /></label>
+          <label><span>Technician crew</span><Segmented label="Technician crew" value={crew} onChange={changeCrew} options={[["A", "Crew A"], ["B", "Crew B"]]} /></label>
         </div>
 
         <div className="persona-grid" role="group" aria-label="Sign in as">
@@ -59,7 +72,24 @@ export default function Login() {
                 <Avatar role={r} size={64} />
                 <span className="persona-name"><Icon size={14} />{r}</span>
                 <span className="persona-title">{p.blurb}</span>
-                <span className="persona-scope">{scope}</span>
+                <span className="persona-scope-slot">
+                  <AnimatePresence initial={false} mode="popLayout" custom={pulse.dir}>
+                    <motion.span key={scope} className="persona-scope" layout custom={pulse.dir}
+                      variants={{
+                        enter: (d: number) => ({ opacity: 0, y: 12 * d, filter: "blur(3px)" }),
+                        center: { opacity: 1, y: 0, filter: "blur(0px)" },
+                        exit: (d: number) => ({ opacity: 0, y: -12 * d, filter: "blur(3px)" }),
+                      }}
+                      initial="enter" animate="center" exit="exit" transition={{ duration: 0.32, ease: ease.out }}>
+                      {scope}
+                    </motion.span>
+                  </AnimatePresence>
+                </span>
+                {pulse.n > 0 && pulse.roles.includes(r) && (
+                  <motion.span key={`pulse-${pulse.n}`} className="persona-pulse" aria-hidden
+                    initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0] }}
+                    transition={{ duration: 0.75, times: [0, 0.25, 1], ease: "easeOut", delay: pulse.roles.indexOf(r) * 0.07 }} />
+                )}
               </motion.button>
             );
           })}
