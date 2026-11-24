@@ -30,7 +30,7 @@ python scripts\health_check.py
 macOS / Linux: `python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt`, then `scripts/start_all.sh`.
 
 Open **http://localhost:5173**. Swagger: mock APIs http://localhost:8000/docs, backend http://localhost:8100/docs.
-Optional containers: `docker compose up --build`.
+Containers: `docker compose up --build` (set `API_KEY` and `MOCK_API_KEY` in `.env`), then open http://localhost:5173 (production web app served by nginx).
 
 Reset / seed for a demo: `python scripts/reset_demo.py` (full reset) or `python scripts/reset_demo.py A` (reset + load scenario A).
 
@@ -39,6 +39,19 @@ Tests (start the instructor mock API themselves on port 8765):
 ```powershell
 .\.venv\Scripts\python -m pytest tests -q
 ```
+
+### CI/CD (`.github/workflows/ci-cd.yml`)
+
+Runs on every push and pull request (and on demand from the Actions tab):
+
+| Stage | What it does |
+|---|---|
+| **Backend tests** | Python 3.11; the full test suite, which starts the unmodified instructor mock API with a test key. |
+| **Frontend build** | Node 22; type check and production build. The built site is kept as the `web-app-dist` artifact. |
+| **Images + smoke test** | Builds the three containers (instructor mock API, backend, nginx web app), starts the stack with `docker compose`, and requires `scripts/health_check.py` to report `RESULT: READY` and the web app and API to answer through nginx. |
+| **Publish (deploy)** | On pushes to `main` only: pushes the images to GitHub Container Registry as `ghcr.io/<owner>/vantara/{mock-api,backend,frontend}`, tagged with the commit SHA and `latest`. Uses only the built-in `GITHUB_TOKEN`. |
+
+Run the published images on any Docker host: set `IMAGE_PREFIX=ghcr.io/<owner>/vantara`, `IMAGE_TAG=latest` (or a commit SHA) and the two API keys, then `docker compose pull && docker compose up -d`. The stages are gated: images are only built and published if tests and the frontend build pass.
 
 ---
 
@@ -66,8 +79,10 @@ backend/app/
   runtime.py       background workflow execution + poller (P2 link changes, queue replay)
   fleet.py         fleet ML scan at the current simulation clock
   api/             FastAPI routes (see below)
-frontend/          React + TypeScript + Vite, 13 pages
+frontend/          React + TypeScript + Vite, 13 pages; Dockerfile + nginx.conf for the production web image
 tests/             unit, guardrail, integration (against the real mock API)
+.github/workflows/ ci-cd.yml: tests, frontend build, container smoke test, publish to GitHub Container Registry
+docker-compose.yml full stack in containers (also what CI/CD smoke-tests)
 scripts/           start_all, reset_demo, health_check, eval_ml_baseline, eval_parts, demo_cli
 docs/              implementation package specs (source priority, architecture, contracts, guardrails...)
 ```
