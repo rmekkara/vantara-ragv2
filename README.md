@@ -188,4 +188,13 @@ Other success gates, as implemented and tested: current-SOP citation in work ord
 
 ## AI assistance declaration
 
-This application was implemented with the help of an AI coding assistant (Claude Code), working from the team's implementation package. All design decisions follow `docs/00_SOURCE_PRIORITY_AND_RULES.md`; the team remains responsible for review and for the final model / RAG / guardrail / KPI components listed above.
+The application code was written by an AI coding assistant, Claude Code, which also made most of the technical decisions in it (for example the plain-Python state graph, the single Action Layer write path with idempotency keys, the deterministic safety gate, SQLite for the pilot and the CI/CD pipeline). It worked from the team's implementation package, and its design decisions follow `docs/00_SOURCE_PRIORITY_AND_RULES.md`. R4 directed the work and checked the results.
+
+Not written or decided by Claude Code:
+
+- **R2:** the ML model, its anomaly thresholds (0.55 / 0.85) and the cost figures. The app's z-score scorer is a clearly marked stand-in until R2's model is connected.
+- **R3:** the retrieval, OCR and SOP-eligibility filter in `integrations/r3_rag`, used unchanged.
+- **R1:** the success targets and KPI definitions.
+- **Instructor:** the mock enterprise APIs and data in `provided/`, used unchanged.
+
+The team remains responsible for reviewing the code and for the final model, RAG, guardrail and KPI components listed above.
