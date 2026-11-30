@@ -36,7 +36,12 @@ export default function Technician() {
   return (
     <>
       <PageHead title="Technician Assistant" sub={<>Answers only from the current approved SOP for this machine's model, always with the source. Read-only.{" "}
-        {rag?.active_adapter === "R3-rag" ? <Badge s={`R3 retrieval · ${rag.r3.rag_version}`} t="ok" raw /> : <Stub label="Stub retrieval · R3 not loaded" />}</>} />
+        {rag?.r3?.llm_technician?.enabled
+          ? <Badge s={`LangGraph + FAISS · ${rag.r3.llm_technician.llm_model ?? "load a model in LM Studio"}`}
+              t={rag.r3.llm_technician.index_ready && rag.r3.llm_technician.server_available ? "ok" : "warn"} raw />
+          : rag?.active_adapter === "R3-rag"
+            ? <Badge s={`R3 retrieval · ${rag.r3.rag_version}`} t="ok" raw />
+            : <Stub label="Stub retrieval · R3 not loaded" />}</>} />
       <div className="panel">
         <div className="filters" style={{ marginBottom: 12 }}>
           <MachinePicker value={machine} onChange={setMachine} />

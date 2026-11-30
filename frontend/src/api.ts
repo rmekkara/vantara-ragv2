@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ROLES, Role, PLANT_SCOPED } from "./roles";
+import { ROLES, Role, PLANT_SCOPED, ROLE_INFO } from "./roles";
 
 export { ROLES };
 export type { Role };
@@ -29,6 +29,20 @@ export function setIdentity(next: Identity | null) {
   listeners.forEach((l) => l());
 }
 export const signOut = () => setIdentity(null);
+
+export const PLANTS: [string, string][] = [["P1", "Plant 1 · Pune"], ["P2", "Plant 2 · Hosur"], ["P3", "Plant 3 · Manesar"]];
+
+/** Identity for a role with a plant and crew chosen in the dashboard header (plant roles only; crew for technicians). */
+export function withScope(role: Role, plant: string, crew: string): Identity {
+  const scoped = PLANT_SCOPED.includes(role);
+  const tech = role === "Technician";
+  return {
+    role,
+    user: ROLE_INFO[role].handle + (scoped ? `.${plant.toLowerCase()}${tech ? crew.toLowerCase() : ""}` : ""),
+    plant: scoped ? plant : null,
+    crew: tech ? crew : null,
+  };
+}
 export function useSession(): Identity | null {
   const [, force] = useState(0);
   useEffect(() => {

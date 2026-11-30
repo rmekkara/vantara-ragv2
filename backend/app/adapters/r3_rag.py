@@ -79,10 +79,16 @@ def status() -> dict[str, Any]:
     _load()
     mods = _STATE["mods"] or {}
     cfg = mods.get("config")
+    try:
+        from .. import llm_technician
+        llm_status = llm_technician.status()
+    except Exception as e:
+        llm_status = {"enabled": True, "engine": "LangGraph", "vector_store": "FAISS", "error": str(e)}
     return {"loaded": _STATE["loaded"], "error": _STATE["error"], "dir": str(R3_DIR),
             "rag_version": getattr(cfg, "RAG_VERSION", None), "chunks": mods.get("chunks"),
             "metrics": _STATE["metrics"], "build_report": _STATE["build"],
-            "min_confidence": getattr(cfg, "MIN_DIAGNOSIS_CONFIDENCE", None)}
+            "min_confidence": getattr(cfg, "MIN_DIAGNOSIS_CONFIDENCE", None),
+            "llm_technician": llm_status}
 
 
 def _as_of(ts: pd.Timestamp):
@@ -180,11 +186,26 @@ class R3Diagnosis:
             status=status, eligible_sop_count=r.eligible_sop_count, excluded_sops=list(r.excluded_sops), adapter="R3")
 
 
-def answer(question: str, model: str, sim_now: pd.Timestamp) -> dict[str, Any]:
+def answer(question: str, model: str, sim_now: pd.Timestamp, language: str = "en") -> dict[str, Any]:
     """R3 Technician Assistant answer, mapped to plain dict fields."""
     _load()
     if not _STATE["loaded"]:
         raise RAGUnavailable(f"R3 RAG not loaded: {_STATE['error']}")
+    try:
+        from .. import llm_technician
+        if llm_technician.enabled():
+            llm_result = llm_technician.answer(question, model, sim_now, language)
+            cites = llm_result["sources"]
+            if cites:
+                return {
+                    "status": "OK",
+                    "answer": llm_result["answer"],
+                    "citations": cites,
+                    "rag_version": "LangGraph-FAISS-LMStudio",
+                }
+    except Exception as e:
+        log.warning("Technician LLM/FAISS answer unavailable; using R3 fallback",
+                    extra={"fields": {"error": f"{type(e).__name__}: {e}"}})
     # Adapter input normalisation: R3's tokenizer keeps '?' / '!' attached to words ("pump?" != "pump"),
     # which turned questions ending in '?' into NO_RESULT. Reported to R3; stripped here.
     clean = re.sub(r"[?!\"'`]+", " ", question).strip()

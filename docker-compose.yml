@@ -23,6 +23,12 @@ services:
       RAG_ADAPTER: r3
       R3_RAG_DIR: /integrations/r3_rag
       R3_DATA_DIR: /provided/data
+      TECHNICIAN_LLM_ENABLED: ${TECHNICIAN_LLM_ENABLED:-1}
+      LMSTUDIO_BASE_URL: ${LMSTUDIO_BASE_URL:-http://host.docker.internal:1234/v1}
+      LMSTUDIO_MODEL: ${LMSTUDIO_MODEL:-}
+      LMSTUDIO_API_KEY: ${LMSTUDIO_API_KEY:-lm-studio}
+      FAISS_EMBEDDING_MODEL: ${FAISS_EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
+      FAISS_TECHNICIAN_DIR: /data/faiss_technician
     volumes:
       - ./provided:/provided:ro
       - ./integrations:/integrations:ro

@@ -32,6 +32,24 @@ macOS / Linux: `python3 -m venv .venv && .venv/bin/pip install -r backend/requir
 Open **http://localhost:5173**. Swagger: mock APIs http://localhost:8000/docs, backend http://localhost:8100/docs.
 Containers: `docker compose up --build` (set `API_KEY` and `MOCK_API_KEY` in `.env`), then open http://localhost:5173 (production web app served by nginx).
 
+### Technician Assistant LLM + FAISS
+
+The `/technician` page uses a local LangGraph workflow, FAISS SOP retrieval and an OpenAI-compatible LM Studio server:
+
+```powershell
+# In LM Studio: download/load an instruct model, then start the local server on port 1234
+# Optional: set LMSTUDIO_MODEL to one of the model IDs returned by http://localhost:1234/v1/models
+python scripts\build_llm_faiss.py
+.\scripts\start_all.ps1
+```
+
+The FAISS index contains SOP chunks and is stored in `backend/data/faiss_technician`. At query time LangGraph retrieves
+eligible, machine-model-matching SOP chunks, re-validates their approval age and status, and sends only those passages to
+the local LLM. High-voltage/confined-space requests are refused before retrieval. The local LM Studio API requires no key;
+the `LMSTUDIO_API_KEY` value only satisfies the OpenAI-compatible client. No LangGraph Platform API key is needed for local execution.
+If LM Studio or the FAISS index is unavailable,
+the existing R3 RAG implementation remains the fallback.
+
 Reset / seed for a demo: `python scripts/reset_demo.py` (full reset) or `python scripts/reset_demo.py A` (reset + load scenario A).
 
 Tests (start the instructor mock API themselves on port 8765):

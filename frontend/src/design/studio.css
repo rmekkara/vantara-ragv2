@@ -86,12 +86,13 @@ button.primary:hover:not(:disabled) { background: var(--lit); filter: brightness
 .role-trigger { min-width: 0; max-width: 260px; }
 .role-trigger .who { min-width: 0; }
 .role-trigger .who b, .role-trigger .who > span { display: block; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 1279px) {
-  .toolbar .chip-label:not(.keep) { display: none; }
+@media (max-width: 1499px) {
   .toolbar .chip.pilot { display: none; }
 }
+@media (max-width: 1279px) {
+  .toolbar .chip-label:not(.keep) { display: none; }
+}
 @media (max-width: 1023px) {
-  .toolbar .chip.plant-chip { display: none; }
   .role-trigger .who > span { display: none; }
 }
 @media (max-width: 767px) {
@@ -349,3 +350,17 @@ td .id, td.id, .id.nowrap { white-space: nowrap; }
   .login-scope .segmented button { padding: 0 9px; font-size: 12px; }
   .persona-grid { gap: 10px; }
 }
+
+/* Sign-in form (user ID + password) */
+.login-narrow { width: min(460px, 100%); margin: 0 auto; }
+.login-form { display: flex; flex-direction: column; gap: 16px; margin-top: 8px; }
+.login-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--label-2); }
+.login-field input { padding: 10px 12px; font-size: 15px; border-radius: 8px; }
+.login-field .segmented { align-self: flex-start; }
+.login-error { color: var(--danger, #c0392b); font-size: 13px; }
+.login-submit { padding: 11px; font-size: 15px; justify-content: center; }
+.login-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Plant and crew picker in the dashboard header */
+.scope-picker { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.scope-picker .segmented button { padding: 0 10px; font-size: 12px; }

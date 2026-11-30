@@ -5,6 +5,13 @@ httpx>=0.27
 pandas>=2.0
 pypdf>=4.0
 pytest>=8.0
+langchain>=0.3,<2
+langchain-community>=0.3,<1
+langchain-openai>=0.2,<2
+langgraph>=0.2,<2
+faiss-cpu>=1.8,<2
+sentence-transformers>=3.0,<7
+langchain-huggingface>=0.1,<2
 # R3 RAG runtime (integrations/r3_rag). Pinned: the shipped index is a joblib pickle
 # of scikit-learn objects and must load with the same library versions.
 # Verified loading with Python 3.11 + these versions; R3 to confirm their build versions.

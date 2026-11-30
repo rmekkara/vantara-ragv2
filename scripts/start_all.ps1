@@ -2,7 +2,8 @@
 # First run:  python -m venv .venv ; .\.venv\Scripts\pip install -r backend\requirements.txt ; cd frontend ; npm install
 $root = Split-Path -Parent $PSScriptRoot
 if (-not (Test-Path "$root\.env")) { Copy-Item "$root\.env.example" "$root\.env"; Write-Host "Created .env from .env.example - set MOCK_API_KEY / API_KEY" }
-$py = "$root\.venv\Scripts\python.exe"
+$py = "C:\vantara-venv\Scripts\python.exe"
+if (-not (Test-Path $py)) { $py = "$root\.venv\Scripts\python.exe" }
 if (-not (Test-Path $py)) { $py = "python" }
 $envVars = @{}
 Get-Content "$root\.env" | Where-Object { $_ -match '^\s*[^#].*=' } | ForEach-Object { $k, $v = $_ -split '=', 2; $envVars[$k.Trim()] = $v.Trim() }

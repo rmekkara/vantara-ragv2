@@ -5,8 +5,9 @@ import {
 } from "./components/icons";
 import { ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
-import { fmtTs, scopeLabel, setIdentity, signOut, useApi, useIdentity, useSession } from "./api";
-import { PERSONAS, ROLE_GATES, ROLE_INFO, Role, View, canView, viewForPath } from "./roles";
+import { PLANTS, fmtTs, scopeLabel, setIdentity, signOut, useApi, useIdentity, useSession, withScope } from "./api";
+import { PERSONAS, PLANT_SCOPED, ROLE_GATES, ROLE_INFO, Role, View, canView, viewForPath } from "./roles";
+import { Segmented } from "./components/controls";
 import { Avatar } from "./components/Avatar";
 import { Wordmark } from "./components/Logo";
 import { BladeArt } from "./components/Art";
@@ -161,11 +162,26 @@ function Toolbar() {
       <span className={`chip live ${p2off ? "warn" : p2off === false ? "ok" : ""}`}><span className="live-dot" /><span className="chip-label keep">Plant 2</span><b><Swap k={p2} inline>{p2}</Swap></b></span>
       <span className={`chip live ${apiUp === "UP" ? "ok" : apiUp ? "bad" : ""}`} title="Enterprise APIs"><Server size={14} /><span className="chip-label keep">APIs</span><b><Swap k={apiUp ?? "-"} inline>{apiUp === "UP" ? "Up" : apiUp ?? "–"}</Swap></b></span>
       <span className="chip pilot"><Radio size={14} /><span className="chip-label">Pilot</span><b>IMM + VMC</b></span>
-      {id.plant && <span className="chip plant-chip"><Factory size={14} /><span className="chip-label opt">Your plant</span><b>{id.plant}</b></span>}
       <span className="spacer" />
+      <ScopePicker />
       <SoundToggle />
       <RoleMenu />
     </header>
+  );
+}
+
+/** Plant (plant roles) and crew (technician) picker, inside the dashboard after sign-in. */
+function ScopePicker() {
+  const id = useIdentity();
+  if (!PLANT_SCOPED.includes(id.role)) return null;
+  const plant = id.plant ?? "P2";
+  const crew = id.crew ?? "A";
+  const technician = id.role === "Technician";
+  return (
+    <div className="scope-picker">
+      <Segmented label="Plant" value={plant} onChange={(p) => setIdentity(withScope(id.role, p, crew))} options={PLANTS} />
+      {technician && <Segmented label="Technician crew" value={crew} onChange={(c) => setIdentity(withScope(id.role, plant, c))} options={[["A", "Crew A"], ["B", "Crew B"]]} />}
+    </div>
   );
 }
 
