@@ -1,6 +1,7 @@
 """Demo / Failure Lab + Settings. Admin-only controls (role-checked)."""
 from __future__ import annotations
 
+from secrets import compare_digest
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -9,13 +10,28 @@ from pydantic import BaseModel, Field
 from .. import curveball, db, documents, faults, fleet, metrics, runtime, trace
 from ..adapters.enterprise import admin
 from ..adapters.enterprise.base import ApiError, DependencyError
-from ..config import SETTING_DESCRIPTIONS
+from ..config import ENV, SETTING_DESCRIPTIONS
 from ..rules.policy import CONTROL_MATRIX, DEMO_ROLES, GATES, ROLES, SETTINGS_ROLES, VIEWS
 from ..rules.sop import SOP_VALIDITY_MONTHS
 from ..rules.thresholds import PR_APPROVAL_LIMIT_INR
 from .deps import demo_identity, dependency_http
 
 router = APIRouter(prefix="/api", tags=["demo"])
+
+
+class AgentManagerLoginIn(BaseModel):
+    username: str
+    password: str
+
+
+@router.post("/agent-manager/login")
+def agent_manager_login(body: AgentManagerLoginIn) -> dict[str, str]:
+    if not ENV.agent_manager_password:
+        raise HTTPException(503, "Agent Manager demo password is not configured on this server")
+    if body.username.strip().casefold() != "agentmanager" or not compare_digest(body.password, ENV.agent_manager_password):
+        raise HTTPException(401, "Wrong user ID or password")
+    return {"role": "Agent Manager", "user": "agentmanager"}
+
 
 # Replay presets (docs/08). They only move the clock / chaos; the operator
 # still starts the workflow, and every outcome is computed live.

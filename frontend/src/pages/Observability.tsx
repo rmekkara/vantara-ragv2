@@ -40,7 +40,7 @@ export default function Observability() {
               <Kpi icon={Timer} label="Stuck > 30 min" value={wf.stuck.length} tone={wf.stuck.length ? "bad" : "ok"} note="Not waiting on a human" />
               <Kpi icon={Cpu} label="Max-step terminations" value={wf.max_step_terminations} />
               <Kpi icon={Gauge} label="End-to-end P50 / P95" value={`${wf.e2e_p50_s ?? "–"} / ${wf.e2e_p95_s ?? "–"} s`} note="Includes human waits" />
-              <Kpi icon={PieChart} label="LLM cost / workflow" value={`₹${o.cost.cost_per_workflow_inr}`} note="No LLM configured" />
+              <Kpi icon={PieChart} label="LLM cost / workflow" value={o.cost.cost_per_workflow_inr === null ? "Not measured" : `₹${o.cost.cost_per_workflow_inr}`} note={o.cost.note} />
             </div>
             {sc && (
               <div className="studio-stack">

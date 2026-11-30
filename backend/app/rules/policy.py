@@ -8,7 +8,7 @@ from __future__ import annotations
 
 # Human login roles (docs/roles_and_permissions.md). Demo sign-in only - not production IAM.
 ROLES = ["Technician", "Shift Supervisor", "Maintenance Manager", "Production Planner", "Procurement Manager", "EHS Approver",
-         "VP Manufacturing", "Plant Head", "Product Owner", "IT/OT Admin"]
+         "VP Manufacturing", "Plant Head", "Product Owner", "Agent Manager", "IT/OT Admin"]
 PLANT_SCOPED = {"Technician", "Shift Supervisor", "Maintenance Manager"}  # see / act on their own plant only
 DEMO_ROLES = {"Product Owner", "IT/OT Admin"}            # Failure Lab (demo / drills)
 SETTINGS_ROLES = {"Product Owner"}                        # tune thresholds, curveball rules, retraining
@@ -26,6 +26,7 @@ VIEWS: dict[str, set[str]] = {
     "VP Manufacturing": {"home", "machines", "workflows", "approvals", "observability"},
     "Plant Head": {"home", "machines", "workflows", "observability"},
     "Product Owner": {"home", "machines", "observability", "audit", "demo", "settings"},
+    "Agent Manager": {"home", "workflows", "approvals", "technician", "observability", "audit", "settings"},
     "IT/OT Admin": {"home", "observability", "demo", "settings"},
 }
 

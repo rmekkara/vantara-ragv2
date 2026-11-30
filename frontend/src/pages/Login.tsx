@@ -1,8 +1,9 @@
 import { motion } from "framer-motion";
 import { FormEvent, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { setIdentity, withScope } from "../api";
+import { api, setIdentity, withScope } from "../api";
 import { authenticate } from "../credentials";
+import { Role } from "../roles";
 import { sfx } from "../sfx";
 import { LogoMark } from "../components/Logo";
 import { ease } from "../design/motion";
@@ -16,21 +17,23 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    const account = authenticate(username, password);
-    if (!account) {
-      setError("Wrong user ID or password.");
-      setPassword("");
-      return;
-    }
-    setError(null);
     setBusy(true);
-    sfx.signin();
-    // every sign-in starts on the new role's home page, never on a page left open by the previous role
-    if (location.pathname !== "/") navigate("/", { replace: true });
-    // default scope: Plant 2, Crew A; the dashboard header changes it
-    window.setTimeout(() => setIdentity(withScope(account.role, "P2", "A")), 240);
+    setError(null);
+    try {
+      const role = username.trim().toLowerCase() === "agentmanager"
+        ? (await api<{ role: Role }>("/api/agent-manager/login", { method: "POST", body: { username, password } })).role
+        : authenticate(username, password)?.role;
+      if (!role) throw new Error("Wrong user ID or password.");
+      sfx.signin();
+      if (location.pathname !== "/") navigate("/", { replace: true });
+      window.setTimeout(() => setIdentity(withScope(role, "P2", "A")), 240);
+    } catch (e) {
+      setError((e as Error).message);
+      setPassword("");
+      setBusy(false);
+    }
   }
 
   return (

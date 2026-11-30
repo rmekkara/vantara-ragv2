@@ -9,7 +9,7 @@ from typing import Any
 import pandas as pd
 from fastapi import APIRouter, Depends, Query
 
-from .. import db, documents, faults, fleet, metrics, runtime, success
+from .. import db, documents, faults, fleet, metrics, query_costs, runtime, success
 from ..rules.policy import NO_COST_VIEW
 from ..rules import sop as sop_rule
 from ..adapters.enterprise import admin
@@ -122,7 +122,7 @@ def summary(ident: dict = Depends(can_view("observability"))) -> dict[str, Any]:
                          if get_diagnosis_adapter().name == "R3-rag" else "Retrieval quality metrics require R3's labelled evaluation set; not fabricated here.")},
         "parts": parts_eval,
         "sensor": sensor,
-        "cost": {"llm_calls": 0, "tokens": 0, "cost_per_workflow_inr": 0.0, "note": "No LLM is configured: explanations are deterministic templates."},
+        "cost": query_costs.summary() if ident["role"] not in NO_COST_VIEW else query_costs.redacted_summary(),
         "runtime": runtime.state(), "faults": faults.get(),
     }
 

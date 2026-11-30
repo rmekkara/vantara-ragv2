@@ -15,6 +15,7 @@ import { Page, Presence, Swap } from "./components/motion";
 import { ConfirmProvider, Popover, ToastProvider } from "./components/overlays";
 import { ErrorBoundary } from "./components/ui";
 import { spring } from "./design/motion";
+import AgentManager from "./pages/AgentManager";
 import Approvals from "./pages/Approvals";
 import Audit from "./pages/Audit";
 import DemoLab from "./pages/DemoLab";
@@ -37,7 +38,7 @@ const NAV: { section: string; items: [string, string, IconType][] }[] = [
   { section: "Operate", items: [["/", "Home", LayoutGrid], ["/machines", "Machines", Factory], ["/workflows", "Workflows", Workflow], ["/approvals", "Approvals", ShieldCheck]] },
   { section: "Plan & supply", items: [["/planning", "Planning", CalendarClock], ["/work-orders", "Work Orders", ClipboardList], ["/spares", "Spares & Inventory", Boxes], ["/procurement", "Procurement", ShoppingCart]] },
   { section: "Shop floor", items: [["/technician", "Technician Assistant", Wrench]] },
-  { section: "Trust", items: [["/observability", "Observability", Activity], ["/audit", "Audit Trail", ScrollText]] },
+  { section: "Trust", items: [["/agent-manager", "Agent Manager", ShieldCheck], ["/observability", "Observability", Activity], ["/audit", "Audit Trail", ScrollText]] },
   { section: "Admin", items: [["/demo", "Failure Lab", FlaskConical], ["/settings", "Settings", Settings2]] },
 ];
 
@@ -204,6 +205,7 @@ function ChaosBanner() {
 
 const ROUTES: [string, View, ReactNode][] = [
   ["/", "home", <Home />], ["/machines", "machines", <Machines />], ["/machines/:id", "machines", <MachineDetail />],
+  ["/agent-manager", "agent-manager", <AgentManager />],
   ["/workflows", "workflows", <Workflows />], ["/workflows/:id", "workflows", <WorkflowDetail />], ["/planning", "planning", <Planning />],
   ["/work-orders", "work-orders", <WorkOrders />], ["/spares", "spares", <Spares />], ["/procurement", "procurement", <Procurement />],
   ["/approvals", "approvals", <Approvals />], ["/technician", "technician", <Technician />], ["/observability", "observability", <Observability />],

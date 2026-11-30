@@ -8,6 +8,7 @@ INR 2 lakh PR limit, SOP validity rule) are defined in `app.rules`.
 """
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -36,15 +37,25 @@ def _path(value: str) -> str:
     return str(p if p.is_absolute() else ROOT / p)
 
 
+def _cost_rate(name: str, default: float) -> float:
+    value = float(os.environ.get(name, str(default)))
+    if not math.isfinite(value) or value < 0:
+        raise ValueError(f"{name} must be a finite, non-negative INR rate")
+    return value
+
+
 @dataclass(frozen=True)
 class Env:
     mock_api_base_url: str = os.environ.get("MOCK_API_BASE_URL", "http://localhost:8000")
     mock_api_key: str = os.environ.get("MOCK_API_KEY", "")
+    agent_manager_password: str = os.environ.get("AGENT_MANAGER_PASSWORD", "")
     db_path: str = _path(os.environ.get("APP_DB_PATH", "backend/data/app.db"))
     documents_dir: str = _path(os.environ.get("DOCUMENTS_DIR", "provided/data/documents"))
     eval_dir: str = _path(os.environ.get("EVAL_DIR", "backend/eval"))
     background_poll_s: float = float(os.environ.get("BACKGROUND_POLL_S", "5"))
     run_background: bool = os.environ.get("RUN_BACKGROUND", "1") == "1"
+    llm_input_cost_inr_per_1m_tokens: float = _cost_rate("LLM_INPUT_COST_INR_PER_1M_TOKENS", 20)
+    llm_output_cost_inr_per_1m_tokens: float = _cost_rate("LLM_OUTPUT_COST_INR_PER_1M_TOKENS", 60)
 
 
 ENV = Env()

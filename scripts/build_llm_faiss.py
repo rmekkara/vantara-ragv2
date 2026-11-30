@@ -14,6 +14,6 @@ from app import llm_technician
 if __name__ == "__main__":
     print(f"Building FAISS index at {llm_technician.FAISS_DIR}")
     print(f"Embedding model: {llm_technician.EMBEDDING_MODEL}")
-    print(f"LM Studio API: {llm_technician.LMSTUDIO_BASE_URL}")
+    print(f"{llm_technician.LLM_PROVIDER_LABEL} API: {llm_technician.LLM_BASE_URL}")
     count = llm_technician.build_index()
     print(f"Indexed {count} SOP chunks")

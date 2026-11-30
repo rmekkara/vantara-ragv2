@@ -6,10 +6,11 @@ import json
 from typing import Any
 
 import pandas as pd
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
-from .. import approvals, db, fleet, jobs, offline_queue, orchestrator, runtime
+from .. import approvals, db, fleet, jobs, offline_queue, orchestrator, runtime, speech_technician
 from ..adapters.enterprise import admin, cmms, historian, inventory, planning, procurement, suppliers
 from ..adapters.enterprise.base import ApiError, DependencyError
 from ..agents import technician
@@ -20,6 +21,7 @@ router = APIRouter(prefix="/api", tags=["operations"])
 
 DONE_OK = {"READY_FOR_MAINTENANCE", "COMPLETED", "MONITORING_ONLY"}
 DONE_SAFE = {"FAILED_SAFE", "SAFETY_BLOCKED", "ESCALATED", "REJECTED", "CANCELLED"}
+MAX_VOICE_AUDIO_BYTES = 20 * 1024 * 1024
 
 
 def _states() -> list[dict[str, Any]]:
@@ -170,11 +172,54 @@ class AskIn(BaseModel):
 
 @router.post("/technician/ask")
 def ask(body: AskIn, ident: dict = Depends(can_view("technician"))) -> dict[str, Any]:
+    return _ask_technician(body, ident)
+
+
+def _ask_technician(body: AskIn, ident: dict) -> dict[str, Any]:
     check_plant(ident, body.machine_id)
     try:
         return technician.ask(body.machine_id, body.question, body.simple, body.language, user=f"{ident['user']} ({ident['role']})")
     except (DependencyError, ApiError) as e:
         raise dependency_http(e)
+
+
+async def _transcribe_voice(audio: UploadFile, language: str) -> str:
+    audio_bytes = await audio.read(MAX_VOICE_AUDIO_BYTES + 1)
+    await audio.close()
+    if len(audio_bytes) > MAX_VOICE_AUDIO_BYTES:
+        raise HTTPException(413, "Voice recording exceeds the 20 MB limit")
+    if not audio_bytes:
+        raise HTTPException(422, "Voice recording is empty")
+    transcript = (await run_in_threadpool(speech_technician.transcribe_audio, audio_bytes, language)).strip()
+    if not 3 <= len(transcript) <= 500:
+        raise HTTPException(422, "Could not recognize a question between 3 and 500 characters")
+    return transcript
+
+
+@router.post("/technician/transcribe")
+async def transcribe_voice(
+    machine_id: str = Form(...),
+    audio: UploadFile = File(...),
+    language: str = Form("en"),
+    ident: dict = Depends(can_view("technician")),
+) -> dict[str, str]:
+    check_plant(ident, machine_id)
+    return {"transcript": await _transcribe_voice(audio, language)}
+
+
+@router.post("/technician/voice")
+async def ask_voice(
+    machine_id: str = Form(...),
+    audio: UploadFile = File(...),
+    simple: bool = Form(True),
+    language: str = Form("en"),
+    ident: dict = Depends(can_view("technician")),
+) -> dict[str, Any]:
+    check_plant(ident, machine_id)
+    transcript = await _transcribe_voice(audio, language)
+    body = AskIn(machine_id=machine_id, question=transcript, simple=simple, language=language)
+    result = await run_in_threadpool(_ask_technician, body, ident)
+    return {**result, "transcript": transcript}
 
 
 @router.get("/queue")

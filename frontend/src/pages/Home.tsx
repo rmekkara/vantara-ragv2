@@ -366,11 +366,11 @@ function ModelHealthDesk() {
         </div>
       </div>
       <div className="panel tight">
-        <CardHead title="Agents · latency and cost" trailing={<span className="small muted">LLM cost / workflow ₹{o.cost.cost_per_workflow_inr}</span>} />
+        <CardHead title="Agents · latency and cost" trailing={<span className="small muted">LLM cost / workflow {o.cost.cost_per_workflow_inr === null ? "not measured" : `₹${o.cost.cost_per_workflow_inr}`}</span>} />
         <table><thead><tr><th>Component</th><th className="num">Events</th><th className="num">Failed</th><th className="num">p95</th></tr></thead>
           <tbody>{agents.sort((a, b) => b[1].events - a[1].events).slice(0, 9).map(([k, a]) => (
             <tr key={k}><td>{k}</td><td className="num">{a.events}</td><td className="num">{a.failed}</td><td className="num">{a.p95_ms ? `${Math.round(a.p95_ms)} ms` : "–"}</td></tr>))}</tbody></table>
-        <div className="small muted" style={{ padding: "8px 20px 14px" }}>{o.cost.note} Logs: <Link to="/audit">audit trail</Link> · <Link to="/observability">observability</Link>. You manage settings; business approvals stay with the plant roles.</div>
+        <div className="small muted" style={{ padding: "8px 20px 14px" }}>{o.cost.note} Logs: <Link to="/audit">audit trail</Link> · <Link to="/observability">observability</Link>. Review role-appropriate settings; business approvals stay with the plant roles.</div>
       </div>
     </div>
     </div>

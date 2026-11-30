@@ -201,7 +201,7 @@ def answer(question: str, model: str, sim_now: pd.Timestamp, language: str = "en
                     "status": "OK",
                     "answer": llm_result["answer"],
                     "citations": cites,
-                    "rag_version": "LangGraph-FAISS-LMStudio",
+                    "rag_version": llm_result["rag_version"],
                 }
     except Exception as e:
         log.warning("Technician LLM/FAISS answer unavailable; using R3 fallback",

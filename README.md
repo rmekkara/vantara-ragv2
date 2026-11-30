@@ -32,23 +32,37 @@ macOS / Linux: `python3 -m venv .venv && .venv/bin/pip install -r backend/requir
 Open **http://localhost:5173**. Swagger: mock APIs http://localhost:8000/docs, backend http://localhost:8100/docs.
 Containers: `docker compose up --build` (set `API_KEY` and `MOCK_API_KEY` in `.env`), then open http://localhost:5173 (production web app served by nginx).
 
-### Technician Assistant LLM + FAISS
+### Technician Assistant: Ollama + LangGraph + FAISS
 
-The `/technician` page uses a local LangGraph workflow, FAISS SOP retrieval and an OpenAI-compatible LM Studio server:
+The `/technician` page uses a local LangGraph workflow, FAISS SOP retrieval and Ollama's local OpenAI-compatible API:
 
 ```powershell
-# In LM Studio: download/load an instruct model, then start the local server on port 1234
-# Optional: set LMSTUDIO_MODEL to one of the model IDs returned by http://localhost:1234/v1/models
+# Install Ollama from https://ollama.com/download/windows, then download a local model:
+ollama pull llama3.2:3b
+# .env.example selects Ollama and llama3.2:3b by default. Override OLLAMA_MODEL if desired.
 python scripts\build_llm_faiss.py
 .\scripts\start_all.ps1
 ```
 
 The FAISS index contains SOP chunks and is stored in `backend/data/faiss_technician`. At query time LangGraph retrieves
 eligible, machine-model-matching SOP chunks, re-validates their approval age and status, and sends only those passages to
-the local LLM. High-voltage/confined-space requests are refused before retrieval. The local LM Studio API requires no key;
-the `LMSTUDIO_API_KEY` value only satisfies the OpenAI-compatible client. No LangGraph Platform API key is needed for local execution.
-If LM Studio or the FAISS index is unavailable,
+the local Ollama model. High-voltage/confined-space requests are refused before retrieval. Ollama runs locally and requires no API key;
+`OLLAMA_API_KEY` is a placeholder for its OpenAI-compatible client. No LangGraph Platform API key is needed.
+To use LM Studio instead, set `TECHNICIAN_LLM_PROVIDER=lmstudio` and provide `LMSTUDIO_BASE_URL` and `LMSTUDIO_MODEL`.
+If Ollama or the FAISS index is unavailable,
 the existing R3 RAG implementation remains the fallback.
+Agent Manager query-cost monitoring records each completed model call. It uses provider token counts when
+available, otherwise estimates tokens from UTF-8 prompt/answer bytes, and applies the configurable
+`LLM_INPUT_COST_INR_PER_1M_TOKENS` / `LLM_OUTPUT_COST_INR_PER_1M_TOKENS` assumptions (defaults: ₹20 / ₹60).
+These are model-equivalent estimates, not a local inference bill or energy measurement. Cost records retain token
+counts, not prompt/answer text; separate technician audit traces follow their existing retention behavior.
+
+The Technician Assistant also accepts microphone queries. Select the microphone button to record (up to 60 seconds);
+audio is transcribed locally with Faster-Whisper (`WHISPER_MODEL=base` by default). The recognized text is shown in the
+editable question field before the same LangGraph, approved-SOP FAISS retrieval and safety checks used for typed
+questions begin. **Stop search** cancels the active browser request and leaves the transcript editable. The Whisper
+model downloads on the first voice query. Replies are read aloud by the device's available speech voice by default;
+use **Spoken replies** to toggle that behavior. Text queries remain available and unchanged.
 
 Reset / seed for a demo: `python scripts/reset_demo.py` (full reset) or `python scripts/reset_demo.py A` (reset + load scenario A).
 
@@ -200,8 +214,8 @@ Other success gates, as implemented and tested: current-SOP citation in work ord
 - Conditional parts ("replace the cartridge instead if the shaft is damaged") are only included when repair history supports them.
 - Plant 2 offline: the app treats writes for Plant 2 machines and cloud diagnosis as deferred; queued items are revalidated (approval still valid, SOP still eligible, deduplicated) before replay.
 - Planned repair duration estimate = 60 % of median historical breakdown repair time (assumption, shown on the WO).
-- Sign-in is a demo: the login page has one button per role (no ID or password). It is capstone role simulation, **not production IAM**; the backend enforces every view and action rule. See [docs/roles_and_permissions.md](docs/roles_and_permissions.md). Failure Lab: Product Owner / IT/OT Admin; thresholds and curveball switch: Product Owner only.
-- Technician names are dropped / masked before any model call; no LLM is configured, so explanations are deterministic templates and Hindi mode reports that it needs the LLM adapter.
+- Sign-in is a demo, **not production IAM**. Standard demo roles use the client-side account list; Agent Manager is checked by the backend using a local-only `AGENT_MANAGER_PASSWORD` from `.env` (never commit the real value). Role headers remain spoofable. See [docs/roles_and_permissions.md](docs/roles_and_permissions.md). Failure Lab: Product Owner / IT/OT Admin; thresholds and curveball switch: Product Owner only.
+- Technician names are dropped / masked before model calls. The Technician Assistant uses the configured local Ollama/LM Studio model with LangGraph + FAISS when available; the existing R3 retrieval path remains the fallback.
 - Approver names are recorded in the CMMS `approved_by` field and audit trail.
 
 ## AI assistance declaration

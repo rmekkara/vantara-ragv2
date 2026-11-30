@@ -78,16 +78,18 @@ function fmtDetail(d: unknown): string {
   return JSON.stringify(d);
 }
 
-export async function api<T = any>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T = any>(path: string, opts: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+  const formDataBody = opts.body instanceof FormData ? opts.body : null;
   const res = await fetch(path, {
     method: opts.method ?? "GET",
+    signal: opts.signal,
     headers: {
-      "Content-Type": "application/json",
+      ...(formDataBody ? {} : { "Content-Type": "application/json" }),
       ...(identity ? { "X-Demo-Role": identity.role, "X-Demo-User": identity.user } : {}),
       ...(identity?.plant ? { "X-Demo-Plant": identity.plant } : {}),
       ...(identity?.crew ? { "X-Demo-Crew": identity.crew } : {}),
     },
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    body: opts.body === undefined ? undefined : formDataBody ?? JSON.stringify(opts.body),
   });
   const text = await res.text();
   let data: unknown = null;

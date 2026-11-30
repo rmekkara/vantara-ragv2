@@ -60,6 +60,17 @@ CREATE TABLE IF NOT EXISTS workflow_events (
     data_json TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_events_wf ON workflow_events(workflow_id);
+CREATE TABLE IF NOT EXISTS llm_query_costs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL,
+    model TEXT NOT NULL,
+    input_tokens INTEGER NOT NULL,
+    output_tokens INTEGER NOT NULL,
+    estimated_cost_inr REAL NOT NULL,
+    token_source TEXT NOT NULL,
+    latency_ms REAL
+);
+CREATE INDEX IF NOT EXISTS ix_llm_query_costs_created ON llm_query_costs(created_at);
 CREATE TABLE IF NOT EXISTS approvals (
     approval_id TEXT PRIMARY KEY,
     workflow_id TEXT NOT NULL,
@@ -178,7 +189,7 @@ def execute(sql: str, params: tuple | list = ()) -> None:
 def wipe_app_state() -> None:
     """Demo reset: clears workflows/approvals/trace/queue (keeps settings)."""
     with tx() as c:
-        for t in ("workflows", "workflow_events", "approvals", "action_records", "offline_queue", "dependency_health"):
+        for t in ("workflows", "workflow_events", "llm_query_costs", "approvals", "action_records", "offline_queue", "dependency_health"):
             c.execute(f"DELETE FROM {t}")
 
 

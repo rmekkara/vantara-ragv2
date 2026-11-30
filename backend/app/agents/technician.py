@@ -112,7 +112,7 @@ def _ask_r3(sid: str, machine_id: str, model: str, question: str, now, base: dic
         trace.record(**base, event="assistant_no_supported_answer", decision=st, input_summary=question, prompt_version=r["rag_version"])
         return {"session_id": sid, "answer_type": "NO_ANSWER", "answer": f"I could not find this in an approved SOP for {model}. Please ask your supervisor.",
                 "sources": [], "notes": notes, "retrieval_version": r["rag_version"]}
-    if language != "en" and r["rag_version"] != "LangGraph-FAISS-LMStudio":
+    if language != "en" and not r["rag_version"].startswith("LangGraph-FAISS-"):
         notes.append("The local language model was unavailable; the R3 fallback answer is in English.")
     src = r["citations"]
     loto = None

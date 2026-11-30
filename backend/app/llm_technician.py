@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 from pathlib import Path
 from typing import Any, TypedDict
 
@@ -16,13 +17,47 @@ from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 
-from . import documents
+from . import documents, query_costs
 from .config import ROOT
 from .rules import sop as sop_rule
 
-LMSTUDIO_BASE_URL = os.environ.get("LMSTUDIO_BASE_URL", "http://localhost:1234/v1").rstrip("/")
-LMSTUDIO_API_KEY = os.environ.get("LMSTUDIO_API_KEY", "lm-studio")
-LLM_MODEL = os.environ.get("LMSTUDIO_MODEL", "").strip()
+LLM_PROVIDER = os.environ.get("TECHNICIAN_LLM_PROVIDER", "lmstudio").strip().lower()
+_PROVIDER_SETTINGS = {
+    "lmstudio": {
+        "label": "LM Studio",
+        "base_url_env": "LMSTUDIO_BASE_URL",
+        "default_base_url": "http://localhost:1234/v1",
+        "api_key_env": "LMSTUDIO_API_KEY",
+        "default_api_key": "lm-studio",
+        "model_env": "LMSTUDIO_MODEL",
+        "default_model": "",
+    },
+    "ollama": {
+        "label": "Ollama",
+        "base_url_env": "OLLAMA_BASE_URL",
+        "default_base_url": "http://localhost:11434/v1",
+        "api_key_env": "OLLAMA_API_KEY",
+        "default_api_key": "ollama",
+        "model_env": "OLLAMA_MODEL",
+        "default_model": "llama3.2:3b",
+    },
+}
+if LLM_PROVIDER not in _PROVIDER_SETTINGS:
+    raise ValueError(f"Unsupported technician LLM provider: {LLM_PROVIDER!r}")
+_PROVIDER_CONFIG = _PROVIDER_SETTINGS[LLM_PROVIDER]
+LLM_PROVIDER_LABEL = _PROVIDER_CONFIG["label"]
+LLM_BASE_URL = os.environ.get(
+    "TECHNICIAN_LLM_BASE_URL",
+    os.environ.get(_PROVIDER_CONFIG["base_url_env"], _PROVIDER_CONFIG["default_base_url"]),
+).rstrip("/")
+LLM_API_KEY = os.environ.get(
+    "TECHNICIAN_LLM_API_KEY",
+    os.environ.get(_PROVIDER_CONFIG["api_key_env"], _PROVIDER_CONFIG["default_api_key"]),
+)
+LLM_MODEL = os.environ.get(
+    "TECHNICIAN_LLM_MODEL",
+    os.environ.get(_PROVIDER_CONFIG["model_env"], _PROVIDER_CONFIG["default_model"]),
+).strip()
 EMBEDDING_MODEL = os.environ.get(
     "FAISS_EMBEDDING_MODEL",
     "sentence-transformers/all-MiniLM-L6-v2",
@@ -49,9 +84,9 @@ def enabled() -> bool:
     return os.environ.get("TECHNICIAN_LLM_ENABLED", "1") == "1"
 
 
-def lmstudio_models() -> list[str]:
+def available_models() -> list[str]:
     try:
-        response = httpx.get(f"{LMSTUDIO_BASE_URL}/models", timeout=2.0)
+        response = httpx.get(f"{LLM_BASE_URL}/models", timeout=2.0)
         response.raise_for_status()
         return [
             str(model["id"])
@@ -63,14 +98,14 @@ def lmstudio_models() -> list[str]:
 
 
 def status() -> dict[str, Any]:
-    loaded_models = lmstudio_models()
+    loaded_models = available_models()
     selected_model = LLM_MODEL or (loaded_models[0] if loaded_models else None)
     return {
         "enabled": enabled(),
         "engine": "LangGraph",
         "vector_store": "FAISS",
-        "provider": "LM Studio",
-        "api_base": LMSTUDIO_BASE_URL,
+        "provider": LLM_PROVIDER_LABEL,
+        "api_base": LLM_BASE_URL,
         "server_available": bool(loaded_models),
         "available_models": loaded_models,
         "llm_model": selected_model,
@@ -79,6 +114,17 @@ def status() -> dict[str, Any]:
         "index_path": str(FAISS_DIR),
         "index_ready": (FAISS_DIR / "index.faiss").exists(),
     }
+
+
+def _resolve_model(available: list[str]) -> str:
+    if not available:
+        raise RuntimeError(f"{LLM_PROVIDER_LABEL} API unavailable at {LLM_BASE_URL}")
+    if LLM_MODEL and LLM_MODEL not in available:
+        raise RuntimeError(
+            f"Configured {LLM_PROVIDER_LABEL} model {LLM_MODEL!r} is unavailable; "
+            f"available models: {available}"
+        )
+    return LLM_MODEL or available[0]
 
 
 def embeddings() -> HuggingFaceEmbeddings:
@@ -167,19 +213,24 @@ def _generate(state: TechnicianState) -> TechnicianState:
         "Cite sources by document ID and version."
     )
     user = f"Machine model: {state['machine_model']}\nQuestion: {state['question']}\n\nSOP context:\n{context}"
-    loaded_models = lmstudio_models()
-    model_id = LLM_MODEL or (loaded_models[0] if loaded_models else "")
-    if not loaded_models:
-        raise RuntimeError(f"LM Studio API unavailable at {LMSTUDIO_BASE_URL}")
-    if LLM_MODEL and LLM_MODEL not in loaded_models:
-        raise RuntimeError(f"Configured LM Studio model {LLM_MODEL!r} is not loaded; available models: {loaded_models}")
+    model_id = _resolve_model(available_models())
     model = ChatOpenAI(
         model=model_id,
-        base_url=LMSTUDIO_BASE_URL,
-        api_key=LMSTUDIO_API_KEY,
+        base_url=LLM_BASE_URL,
+        api_key=LLM_API_KEY,
         temperature=0,
     )
+    started_at = time.perf_counter()
     result = model.invoke([SystemMessage(content=system), HumanMessage(content=user)])
+    answer = str(result.content).strip()
+    query_costs.record_query(
+        model=model_id,
+        prompt=f"{system}\n{user}",
+        completion=answer,
+        usage_metadata=getattr(result, "usage_metadata", None),
+        response_metadata=getattr(result, "response_metadata", None),
+        latency_ms=round((time.perf_counter() - started_at) * 1000, 1),
+    )
 
     sources: list[dict[str, Any]] = []
     seen: set[tuple[str, str]] = set()
@@ -196,7 +247,7 @@ def _generate(state: TechnicianState) -> TechnicianState:
             "approval_date": metadata.get("approval_date"),
             "title": metadata.get("title"),
         })
-    return {"answer": str(result.content).strip(), "sources": sources}
+    return {"answer": answer, "sources": sources}
 
 
 def _graph():
@@ -212,12 +263,15 @@ def _graph():
 def answer(question: str, machine_model: str, sim_now: pd.Timestamp, language: str = "en") -> dict[str, Any]:
     if not enabled():
         raise RuntimeError("Technician LLM integration is disabled")
-    if not lmstudio_models():
-        raise RuntimeError(f"LM Studio API unavailable at {LMSTUDIO_BASE_URL}")
+    _resolve_model(available_models())
     state = _graph().invoke({
         "question": question,
         "machine_model": machine_model,
         "sim_now": sim_now,
         "language": language,
     })
-    return {"answer": state["answer"], "sources": state["sources"]}
+    return {
+        "answer": state["answer"],
+        "sources": state["sources"],
+        "rag_version": f"LangGraph-FAISS-{LLM_PROVIDER_LABEL.replace(' ', '')}",
+    }

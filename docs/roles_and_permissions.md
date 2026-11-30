@@ -5,9 +5,14 @@ what each role can see, what it can do and what it cannot do. The backend enforc
 (`backend/app/rules/policy.py`, `backend/app/api/deps.py`); the frontend uses the same list
 (`frontend/src/roles.ts`) only to hide pages and buttons.
 
-**Sign-in is a demo:** the login page has one button per role and no ID or password. It sets
-`X-Demo-Role`, `X-Demo-User`, `X-Demo-Plant` and `X-Demo-Crew` headers. This is capstone role
-simulation, not production identity and access management.
+**Sign-in is a demo:** standard roles use the demo login accounts; Agent Manager uses a password
+checked by the backend from the local-only `AGENT_MANAGER_PASSWORD` setting. After sign-in the app
+sets `X-Demo-Role`, `X-Demo-User`, `X-Demo-Plant` and `X-Demo-Crew` headers. These headers are
+spoofable: this is capstone role simulation, not production identity and access management. Never
+use the demo password or auth flow for a deployed production service.
+
+The Agent Manager demo user ID is `agentmanager`. Set its password in the ignored local `.env` file
+as `AGENT_MANAGER_PASSWORD=...`; `.env.example` intentionally leaves the value empty.
 
 ## The table
 
@@ -21,6 +26,7 @@ simulation, not production identity and access management.
 | EHS Approver | EHS Head (and plant EHS) | Safety-flagged jobs, refusals, audit trail | Approve safety work; manage which SOPs count as approved | Release non-safety work orders |
 | Executive (approver + viewer) | VP Manufacturing; Plant Heads view-only | Results dashboard, all plants | VP only: approve critical-order overrides | Day-to-day actions |
 | Product Owner / Admin | The ops owner, still to be named | Model health, drift, agent cost, logs | Tune alert thresholds, manage users, trigger retraining | Approve business actions (keeps duties separate) |
+| Agent Manager | Agent governance and operations | Human handoffs, safety controls, model health, traces, and ROI | Review guardrails, evaluations, escalations, and incidents | Approve business actions, edit prompts, promote models |
 | IT/OT Admin | OT/IT team | Infrastructure, connections, system health | Manage integrations, secrets, network | See or approve business decisions |
 
 The Executive row is two login buttons: **VP Manufacturing** and **Plant Head**.
@@ -31,13 +37,14 @@ The Executive row is two login buttons: **VP Manufacturing** and **Plant Head**.
 |---|---|---|---|---|
 | Technician | Own plant + crew (A/B) | Home, Work Orders, Technician Assistant | My jobs: job cards for the crew | Tick steps and close jobs only for their crew, only after handover. Machine lists hide downtime cost. Procurement, planning, spares and workflows return 403. |
 | Shift Supervisor | Own plant | Home, Machines, Planning, Work Orders | Shift handover: job cards + shift loading | Hand machine over (CMMS → IN_PROGRESS) and return it to production (workflow → COMPLETED). Cannot decide any approval. |
-| Maintenance Manager | Own plant | Home, Machines, Workflows, Approvals, Planning, Work Orders, Spares, Technician Assistant | Floor map, planned jobs, decision queue | Start/cancel workflows, low-confidence review, human diagnosis, work-order release, reassign crews. PR approval returns 403. |
+| Maintenance Manager | Own plant | Home, Machines, Workflows, Approvals, Planning, Work Orders, Spares, Technician Assistant | Floor map, planned jobs, decision queue | Start/cancel workflows, launch illustrative operator-report scenarios, low-confidence review, human diagnosis, work-order release, reassign crews. PR approval returns 403. |
 | Production Planner | All plants | Home, Machines, Workflows, Approvals, Planning | Shift loading, booked windows, queue | Planner decision (accept, counter-proposal, request override). The P1 override itself goes to the VP. |
 | Procurement Manager | All plants | Home, Approvals, Spares, Procurement | Requisitions, queue | PR approval above ₹2 lakh. Cannot start, cancel or release work orders. |
 | EHS Approver | All plants | Home, Workflows, Approvals, Technician Assistant, Audit Trail | Safety desk: SOP list with withdraw / reinstate, recent refusals, queue | Safety approval, EHS and no-valid-SOP escalations, withdraw or reinstate an approved SOP version (audited; a withdrawn SOP fails the new `ehs_not_withdrawn` eligibility check). |
 | VP Manufacturing | All plants | Home, Machines, Workflows, Approvals, Observability | Results: KPIs and all plants, queue | P1-critical override only. |
 | Plant Head | All plants | Home, Machines, Workflows, Observability | Results (view only) | No decisions. Approvals list returns 403. |
 | Product Owner | All plants | Home, Machines, Observability, Audit Trail, Failure Lab, Settings | Model health: back-test, fleet risk, agent latency and cost | Tune thresholds (Settings), curveball switch, re-score the fleet, failure drills. Cannot decide any approval. Cannot change SOP approval through Settings. |
+| Agent Manager | All plants | Home, Agent Manager, Workflows, Approvals (read-only), Technician Assistant, Observability, Audit Trail, Settings (read-only) | Agent governance and incident review | Inspect handoffs and policies; review traces, fixed retrieval evaluation and illustrative ROI. Cannot approve business actions or change runtime settings. |
 | IT/OT Admin | All plants | Home, Observability, Failure Lab, Settings | System health: connections, edge queue | Failure drills (chaos, Plant 2 offline), resume held workflows, process the offline queue. Approvals, work orders, dashboard and workflows return 403. Cannot switch curveball rules or change thresholds. |
 
 ### Job lifecycle (new)
@@ -57,6 +64,12 @@ busy: no second workflow can start on it until it is back in production.
   the current model; real retraining belongs to R2's pipeline. Drift is not measured yet and the app says so.
 - **Manage users:** there is no user store in a demo sign-in. Settings shows a read-only *Roles and access*
   table; in production, users and roles come from the plant identity provider.
+- **Agent Manager gaps:** live drift, an LLM golden-query suite, prompt editing/versioning, shadow/A-B
+  promotion, GPU seconds, actual local inference spend and realized workflow ROI are not implemented or
+  measured. Per-query token counts use provider usage when available and otherwise an explicitly estimated
+  UTF-8 byte count; estimated costs use configurable assumed INR rates, not a local Ollama/LM Studio bill.
+  Cost records retain token counts only; separate audit traces follow their existing retention behavior.
+  Its password is configured locally through `AGENT_MANAGER_PASSWORD`; it must not be committed.
 - **Secrets:** the API key lives only in the server's `.env` and never reaches the browser; IT/OT manages it on the server.
 
 ## Differences from R5's trust and guardrails pack (to settle with Nisha)

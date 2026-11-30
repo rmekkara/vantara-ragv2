@@ -3,12 +3,12 @@
 
 export const ROLES = [
   "Technician", "Shift Supervisor", "Maintenance Manager", "Production Planner", "Procurement Manager", "EHS Approver",
-  "VP Manufacturing", "Plant Head", "Product Owner", "IT/OT Admin",
+  "VP Manufacturing", "Plant Head", "Product Owner", "Agent Manager", "IT/OT Admin",
 ] as const;
 export type Role = (typeof ROLES)[number];
 
 export type View = "home" | "machines" | "workflows" | "approvals" | "planning" | "work-orders" | "spares" | "procurement"
-  | "technician" | "observability" | "audit" | "demo" | "settings";
+  | "technician" | "observability" | "audit" | "demo" | "settings" | "agent-manager";
 
 /** Roles that work inside one plant (sign-in asks which). */
 export const PLANT_SCOPED: Role[] = ["Technician", "Shift Supervisor", "Maintenance Manager"];
@@ -23,6 +23,7 @@ export const VIEWS: Record<Role, View[]> = {
   "VP Manufacturing": ["home", "machines", "workflows", "approvals", "observability"],
   "Plant Head": ["home", "machines", "workflows", "observability"],
   "Product Owner": ["home", "machines", "observability", "audit", "demo", "settings"],
+  "Agent Manager": ["home", "workflows", "approvals", "technician", "observability", "audit", "settings", "agent-manager"],
   "IT/OT Admin": ["home", "observability", "demo", "settings"],
 };
 
@@ -41,6 +42,7 @@ export const ROLE_GATES: Record<Role, string[]> = {
   "Production Planner": ["PLANNER_DECISION"], "Procurement Manager": ["PR_APPROVAL"],
   "EHS Approver": ["SAFETY_APPROVAL", "EHS_ESCALATION", "NO_VALID_SOP_ESCALATION"],
   "VP Manufacturing": ["P1_OVERRIDE"], "Plant Head": [], "Product Owner": [], "IT/OT Admin": [],
+  "Agent Manager": [],
 };
 
 export type RoleInfo = { group: string; who: string; sees: string; does: string; cant: string; desk: string; handle: string };
@@ -68,6 +70,9 @@ export const ROLE_INFO: Record<Role, RoleInfo> = {
   "Product Owner": { group: "System", who: "The ops owner (still to be named)", desk: "Model health", handle: "product.owner",
     sees: "Model health, drift, agent cost, logs", does: "Tune alert thresholds, manage users, trigger retraining",
     cant: "Approve business actions (keeps duties separate)" },
+  "Agent Manager": { group: "System", who: "Agent governance and operations", desk: "Agent Manager", handle: "agentmanager",
+    sees: "Human handoffs, safety controls, agent health, audit traces and ROI", does: "Review guardrails, evaluations, escalations and agent incidents",
+    cant: "Approve business actions, edit prompts or promote models from this demo" },
   "IT/OT Admin": { group: "System", who: "OT/IT team", desk: "System health", handle: "itot.admin",
     sees: "Infrastructure, connections, system health", does: "Manage integrations, secrets, network", cant: "See or approve business decisions" },
 };
@@ -86,5 +91,6 @@ export const PERSONAS: Record<Role, Persona> = {
   "VP Manufacturing": { short: "VP", blurb: "Results across all plants; P1 overrides" },
   "Plant Head": { short: "PH", blurb: "Plant results, view only" },
   "Product Owner": { short: "PO", blurb: "Model health, thresholds and the platform" },
+  "Agent Manager": { short: "AM", blurb: "Agent governance, safety, evaluations and incident review" },
   "IT/OT Admin": { short: "IT", blurb: "Networks, integrations and system health" },
 };

@@ -24,11 +24,16 @@ services:
       R3_RAG_DIR: /integrations/r3_rag
       R3_DATA_DIR: /provided/data
       TECHNICIAN_LLM_ENABLED: ${TECHNICIAN_LLM_ENABLED:-1}
-      LMSTUDIO_BASE_URL: ${LMSTUDIO_BASE_URL:-http://host.docker.internal:1234/v1}
-      LMSTUDIO_MODEL: ${LMSTUDIO_MODEL:-}
-      LMSTUDIO_API_KEY: ${LMSTUDIO_API_KEY:-lm-studio}
+      TECHNICIAN_LLM_PROVIDER: ${TECHNICIAN_LLM_PROVIDER:-ollama}
+      TECHNICIAN_LLM_BASE_URL: ${TECHNICIAN_LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      TECHNICIAN_LLM_MODEL: ${TECHNICIAN_LLM_MODEL:-llama3.2:3b}
+      TECHNICIAN_LLM_API_KEY: ${TECHNICIAN_LLM_API_KEY:-ollama}
+      LLM_INPUT_COST_INR_PER_1M_TOKENS: ${LLM_INPUT_COST_INR_PER_1M_TOKENS:-20}
+      LLM_OUTPUT_COST_INR_PER_1M_TOKENS: ${LLM_OUTPUT_COST_INR_PER_1M_TOKENS:-60}
       FAISS_EMBEDDING_MODEL: ${FAISS_EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
       FAISS_TECHNICIAN_DIR: /data/faiss_technician
+      WHISPER_MODEL: ${WHISPER_MODEL:-base}
+      AGENT_MANAGER_PASSWORD: ${AGENT_MANAGER_PASSWORD:-}
     volumes:
       - ./provided:/provided:ro
       - ./integrations:/integrations:ro

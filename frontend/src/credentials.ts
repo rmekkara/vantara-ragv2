@@ -1,4 +1,4 @@
-/* Demo login accounts: one user ID and password per role (docs: README "Demo sign-in accounts").
+/* Client-side demo accounts for standard roles. Agent Manager credentials are checked by the API.
    Demo only, not production IAM. The user IDs match each role's handle in roles.ts. */
 import { Role } from "./roles";
 
