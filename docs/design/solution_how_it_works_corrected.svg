@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="960" viewBox="0 0 1600 960" role="img" aria-labelledby="title description">
+  <title id="title">Solution - How it works</title>
+  <desc id="description">Corrected overview of Vantara's ML, RAG, deterministic workflow agents, Technician Assistant, and human approval gates.</desc>
+  <rect width="1600" height="960" fill="#ffffff"/>
+
+  <text x="56" y="58" fill="#174b82" font-family="Arial, Helvetica, sans-serif" font-size="24">Solution · How it works</text>
+  <text x="56" y="105" fill="#111111" font-family="Arial, Helvetica, sans-serif" font-size="39" font-weight="400">ML scores, RAG grounds, rules coordinate; people approve</text>
+  <text x="56" y="142" fill="#4a5960" font-family="Arial, Helvetica, sans-serif" font-size="18">The local LLM is used by the Technician Assistant, not the diagnosis or work-order agents.</text>
+
+  <g font-family="Arial, Helvetica, sans-serif">
+    <rect x="56" y="184" width="1488" height="45" fill="#08777c"/>
+    <text x="68" y="213" fill="#ffffff" font-size="16" font-weight="700">Step</text>
+    <text x="238" y="213" fill="#ffffff" font-size="16" font-weight="700">Component</text>
+    <text x="462" y="213" fill="#ffffff" font-size="16" font-weight="700">Type</text>
+    <text x="618" y="213" fill="#ffffff" font-size="16" font-weight="700">Input → output</text>
+    <text x="1193" y="213" fill="#ffffff" font-size="16" font-weight="700">Human gate</text>
+
+    <g fill="#f1f6f7">
+      <rect x="56" y="229" width="1488" height="79"/>
+      <rect x="56" y="387" width="1488" height="79"/>
+      <rect x="56" y="545" width="1488" height="79"/>
+      <rect x="56" y="703" width="1488" height="79"/>
+    </g>
+    <g fill="#ffffff">
+      <rect x="56" y="308" width="1488" height="79"/>
+      <rect x="56" y="466" width="1488" height="79"/>
+      <rect x="56" y="624" width="1488" height="79"/>
+    </g>
+
+    <g fill="none" stroke="#cfdbdf" stroke-width="1">
+      <path d="M56 184H1544V782H56Z"/>
+      <path d="M56 229H1544M56 308H1544M56 387H1544M56 466H1544M56 545H1544M56 624H1544M56 703H1544M56 782H1544"/>
+      <path d="M226 184V782M450 184V782M606 184V782M1181 184V782"/>
+    </g>
+
+    <g fill="#123d58" font-size="17" font-weight="700">
+      <text x="68" y="259">F1 Alert</text>
+      <text x="68" y="338">F2 Diagnosis</text>
+      <text x="68" y="417">F3 Task</text>
+      <text x="68" y="496">F4 Window</text>
+      <text x="68" y="575">F5 Parts</text>
+      <text x="68" y="654">F6 Procurement</text>
+      <text x="68" y="733">F7 Safe repair</text>
+    </g>
+    <g fill="#08777c" font-size="12" font-weight="700">
+      <text x="68" y="280">Use case 1</text>
+      <text x="68" y="359">Use case 2</text>
+      <text x="68" y="438">Use case 2</text>
+      <text x="68" y="517">Use case 3</text>
+      <text x="68" y="596">Use case 4</text>
+      <text x="68" y="675">Use case 4</text>
+      <text x="68" y="754">Use case 5</text>
+    </g>
+
+    <g fill="#20282c" font-size="15">
+      <text x="238" y="261">Anomaly model</text>
+      <text x="238" y="340">Diagnosis Agent</text>
+      <text x="238" y="419">Work Order Agent</text>
+      <text x="238" y="498">Scheduling Agent</text>
+      <text x="238" y="577">Spares Agent</text>
+      <text x="238" y="656">Procurement Agent</text>
+      <text x="238" y="735">Technician Assistant</text>
+    </g>
+
+    <g text-anchor="middle" font-size="14" font-weight="700">
+      <rect x="462" y="245" width="132" height="34" rx="4" fill="#d9e8f2"/>
+      <text x="528" y="267" fill="#244b67">ML + rules</text>
+      <rect x="462" y="324" width="132" height="34" rx="4" fill="#d9ece8"/>
+      <text x="528" y="346" fill="#08777c">RAG + rules</text>
+      <rect x="462" y="403" width="132" height="34" rx="4" fill="#d9ece8"/>
+      <text x="528" y="425" fill="#08777c">Rules + SOP</text>
+      <rect x="462" y="482" width="132" height="34" rx="4" fill="#f6e8c1"/>
+      <text x="528" y="504" fill="#805800">Rules + API</text>
+      <rect x="462" y="561" width="132" height="34" rx="4" fill="#f6e8c1"/>
+      <text x="528" y="583" fill="#805800">Rules + API</text>
+      <rect x="618" y="640" width="132" height="34" rx="4" fill="#f6e8c1"/>
+      <text x="684" y="662" fill="#805800">Rules + API</text>
+      <rect x="618" y="719" width="132" height="34" rx="4" fill="#d9ece8"/>
+      <text x="684" y="741" fill="#08777c">RAG + local LLM</text>
+    </g>
+
+    <g fill="#20282c" font-size="14">
+      <text x="618" y="252">
+        <tspan x="618" dy="0">Sensor history → anomaly score, health/risk level</tspan>
+        <tspan x="618" dy="19">and alert. No LLM computes the score.</tspan>
+      </text>
+      <text x="618" y="331">
+        <tspan x="618" dy="0">Machine + ML context + repair history → failure</tspan>
+        <tspan x="618" dy="19">mode, eligible SOP citations, parts suggestions</tspan>
+        <tspan x="618" dy="19">and confidence. R3 uses TF-IDF retrieval.</tspan>
+      </text>
+      <text x="618" y="410">
+        <tspan x="618" dy="0">Diagnosis + eligible SOP → draft WO with allowed</tspan>
+        <tspan x="618" dy="19">steps, tools, parts, LOTO and duration estimate.</tspan>
+        <tspan x="618" dy="19">No LLM is used.</tspan>
+      </text>
+      <text x="618" y="489">
+        <tspan x="618" dy="0">Production windows + failure deadline → proposed</tspan>
+        <tspan x="618" dy="19">window; scheduling conflicts go to the Planner.</tspan>
+      </text>
+      <text x="618" y="568">
+        <tspan x="618" dy="0">Parts + plant stock → local reserve, inter-plant</tspan>
+        <tspan x="618" dy="19">transfer, or procurement route. Action Layer</tspan>
+        <tspan x="618" dy="19">executes enterprise writes.</tspan>
+      </text>
+      <text x="618" y="647">
+        <tspan x="618" dy="0">Supplier quotes + needed-by date → supplier/express</tspan>
+        <tspan x="618" dy="19">choice and deterministic PR amount/draft.</tspan>
+        <tspan x="618" dy="19">Action Layer creates the requisition.</tspan>
+      </text>
+      <text x="618" y="726">
+        <tspan x="618" dy="0">Technician question → SOP-grounded answer with</tspan>
+        <tspan x="618" dy="19">citations. Refuses restricted HV/confined-space</tspan>
+        <tspan x="618" dy="19">procedures; uses LangGraph + FAISS when available.</tspan>
+      </text>
+    </g>
+
+    <g fill="#20282c" font-size="14">
+      <text x="1193" y="252">
+        <tspan x="1193" dy="0">No approval for an alert; Maintenance</tspan>
+        <tspan x="1193" dy="19">Manager starts the workflow.</tspan>
+      </text>
+      <text x="1193" y="331">
+        <tspan x="1193" dy="0">≥ 0.80 continue; 0.60–0.79 Maintenance</tspan>
+        <tspan x="1193" dy="19">Manager review; &lt; 0.60 human diagnosis.</tspan>
+      </text>
+      <text x="1193" y="410">
+        <tspan x="1193" dy="0">Safety-sensitive work: EHS approval before</tspan>
+        <tspan x="1193" dy="19">draft. Maintenance Manager releases each WO.</tspan>
+      </text>
+      <text x="1193" y="489">
+        <tspan x="1193" dy="0">Production Planner decides conflicts;</tspan>
+        <tspan x="1193" dy="19">VP Manufacturing only for P1 override.</tspan>
+      </text>
+      <text x="1193" y="568">
+        <tspan x="1193" dy="0">No approval for reserve/transfer. A purchase</tspan>
+        <tspan x="1193" dy="19">follows the Procurement approval gate.</tspan>
+      </text>
+      <text x="1193" y="647">
+        <tspan x="1193" dy="0">Procurement Manager approves PRs over</tspan>
+        <tspan x="1193" dy="19">₹ 2,00,000.</tspan>
+      </text>
+      <text x="1193" y="726">
+        <tspan x="1193" dy="0">Restricted requests are refused and escalated</tspan>
+        <tspan x="1193" dy="19">to EHS. Shift Supervisor hands over/returns;</tspan>
+        <tspan x="1193" dy="19">Technician performs and closes the job.</tspan>
+      </text>
+    </g>
+  </g>
+
+  <rect x="56" y="817" width="1488" height="96" rx="2" fill="#795cf2"/>
+  <text x="80" y="850" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700">Design rule</text>
+  <text x="80" y="875" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="15">
+    <tspan x="80" dy="0">ML and rules compute scores, windows and amounts; RAG grounds diagnosis; the local LLM supports technician answers only.</tspan>
+    <tspan x="80" dy="21">Agents prepare recommendations and drafts. The Action Layer performs enterprise writes with policy checks and required approvals.</tspan>
+  </text>
+</svg>

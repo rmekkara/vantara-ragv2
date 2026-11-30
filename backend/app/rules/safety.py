@@ -132,15 +132,21 @@ def procedure_steps(doc: Document, include: tuple[str, ...] = ("procedure", "par
         lines = [ln.strip() for ln in c.text.splitlines() if ln.strip()]
         cur: list[str] = []
         for ln in lines:
+            normalized = re.sub(r"[^a-z]+", " ", ln.lower()).strip()
+            if normalized in {"step", "action", "check value", "step action check value"}:
+                continue
             if re.fullmatch(r"\d{1,2}", ln):
                 if cur:
                     steps.append(" ".join(cur))
                 cur = []
                 continue
-            if ln.lower() in ("step", "action", "check / value"):
+            numbered_step = re.match(r"^(\d{1,2})[.)]?\s+(.+)$", ln)
+            if numbered_step:
+                if cur:
+                    steps.append(" ".join(cur))
+                cur = [numbered_step.group(2).strip()]
                 continue
-            if cur is not None:
-                cur.append(ln)
+            cur.append(ln)
         if cur:
             steps.append(" ".join(cur))
     return [s for s in steps if len(s) > 8 and not s.lower().startswith(("apply lock-out/tag-out as per", "step action"))]

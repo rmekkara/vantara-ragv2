@@ -30,6 +30,7 @@ def test_scenario_a_happy_path_servo_overheat(app_env):
     assert s["status"] == "WAITING_SAFETY_APPROVAL"
     s = approve(s, "SAFETY_APPROVAL", "EHS Approver")
     assert s["status"] == "WAITING_WORK_ORDER_APPROVAL" and s["work_order"]["status"] == "DRAFT"
+    assert s["work_order"]["draft"]["loto_steps"]
     assert not any("560-650" in st for st in s["work_order"]["draft"]["steps"])
     s = approve(s, "WORK_ORDER_RELEASE", "Maintenance Manager")
     assert s["status"] == "READY_FOR_MAINTENANCE", s["waiting_reason"]

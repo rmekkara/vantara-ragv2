@@ -39,6 +39,15 @@ def test_hv_section_never_in_steps():
     assert "filter mat" in steps
 
 
+def test_loto_steps_are_extracted_from_current_sop():
+    steps, reference = safety.loto_steps("Kestrel VM-850", OCT)
+
+    assert reference == {"doc_id": "SOP-GEN-001", "version": "5.0"}
+    assert len(steps) == 8
+    assert steps[0].startswith("Inform the shift supervisor")
+    assert "0 V all phases" in steps[-1]
+
+
 def test_servo_overheat_splits_hv_part():
     parts = [{"part_number": "SP-KES-FAN-120", "description": "Drive cabinet cooling fan 120 mm"},
              {"part_number": "SP-KES-FLT-CAB", "description": "Cabinet air filter mat"}]
