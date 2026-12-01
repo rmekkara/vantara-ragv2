@@ -44,9 +44,9 @@ python scripts\build_llm_faiss.py
 .\scripts\start_all.ps1
 ```
 
-The FAISS index contains SOP chunks and is stored in `backend/data/faiss_technician`. At query time LangGraph retrieves
-eligible, machine-model-matching SOP chunks, re-validates their approval age and status, and sends only those passages to
-the local Ollama model. High-voltage/confined-space requests are refused before retrieval. Ollama runs locally and requires no API key;
+The baseline FAISS index contains SOP chunks and is stored in `backend/data/faiss_technician`. At query time LangGraph retrieves
+eligible, machine-model-matching SOP chunks, re-validates their approval age and status, and sends approved managed-knowledge
+matches to the local Ollama model. High-voltage/confined-space requests are refused before retrieval. Ollama runs locally and requires no API key;
 `OLLAMA_API_KEY` is a placeholder for its OpenAI-compatible client. No LangGraph Platform API key is needed.
 To use LM Studio instead, set `TECHNICIAN_LLM_PROVIDER=lmstudio` and provide `LMSTUDIO_BASE_URL` and `LMSTUDIO_MODEL`.
 If Ollama or the FAISS index is unavailable,
@@ -56,6 +56,23 @@ available, otherwise estimates tokens from UTF-8 prompt/answer bytes, and applie
 `LLM_INPUT_COST_INR_PER_1M_TOKENS` / `LLM_OUTPUT_COST_INR_PER_1M_TOKENS` assumptions (defaults: ₹20 / ₹60).
 These are model-equivalent estimates, not a local inference bill or energy measurement. Cost records retain token
 counts, not prompt/answer text; separate technician audit traces follow their existing retention behavior.
+
+### Document repository and RAG management
+
+Open **Knowledge & RAG** from the app navigation. Uploaders, approvers, and ingestion managers follow the role matrix in
+[`docs/roles_and_permissions.md`](docs/roles_and_permissions.md). Documents remain pending until the designated human approver
+reviews them. Only approved versions can be ingested; the IT/OT Admin manages maintenance-document indexing, while the
+Agent Manager ingests Product-Owner-approved agent configuration and can test retrieval.
+
+Uploaded files and extracted text are stored under `KNOWLEDGE_DIR` (default `backend/data/knowledge`); Docker persists it
+in the existing `appdata` volume. The managed FAISS index supplements the shipped R3 baseline and is used by diagnosis
+retrieval and the Technician Assistant. Agent configuration is JSON with bounded `retrieval_k` (1–10), `response_style`
+(`concise`, `detailed`, or `step_by_step`), and optional presentation-only `prompt_addendum` selected from a fixed safe allowlist.
+The fixed assistant safety policy is not configurable.
+
+Supported maintenance uploads are PDF, DOCX, TXT, CSV, and Markdown (25 MB maximum); agent configuration is JSON.
+The backend image installs Tesseract for scanned-PDF OCR. Local Windows runs need the Tesseract executable installed
+separately; the page reports when OCR is unavailable and ingestion fails with an explicit reason.
 
 The Technician Assistant also accepts microphone queries. Select the microphone button to record (up to 60 seconds);
 audio is transcribed locally with Faster-Whisper (`WHISPER_MODEL=base` by default). The recognized text is shown in the
@@ -121,9 +138,9 @@ docs/              implementation package specs (source priority, architecture, 
 
 UI/UX: the interface follows `docs/design/UI_UX_DESIGN_SPEC.md` (tokens, components, light/dark, motion choreography, accessibility). Design system lives in `frontend/src/design/` (tokens.css, motion.ts) and `frontend/src/components/` (motion primitives, overlays, controls, logo). Every element animates on enter, exit and change; `prefers-reduced-motion` disables movement.
 
-Frontend routes: Operations Overview · Machines · Machine detail · Active Workflows · Workflow detail (timeline, diagnosis & evidence, safety gate, work order, planning, spares & procurement, approvals, actions & queue) · Maintenance Planning · Work Orders · Spares & Inventory · Procurement · Approvals · Technician Assistant · Observability · Audit Trail · Demo / Failure Lab · Settings / Integrations.
+Frontend routes: Operations Overview · Machines · Machine detail · Active Workflows · Workflow detail (timeline, diagnosis & evidence, safety gate, work order, planning, spares & procurement, approvals, actions & queue) · Maintenance Planning · Work Orders · Spares & Inventory · Procurement · Approvals · Technician Assistant · Knowledge & RAG · Observability · Audit Trail · Demo / Failure Lab · Settings / Integrations.
 
-Backend API: `/api/dashboard`, `/api/machines[/{id}[/sensors]]`, `/api/workflows[/{id}[/events|/resume|/cancel]]`, `/api/approvals[/{id}/decision]`, `/api/work-orders`, `/api/planning/{machine}`, `/api/spares/{machine}`, `/api/procurement`, `/api/technician/ask`, `/api/observability/summary`, `/api/audit`, `/api/integrations/health`, `/api/demo/{state,reset,clock,chaos,scenario/{key}}`, `/api/settings`, `/api/queue`.
+Backend API: `/api/dashboard`, `/api/machines[/{id}[/sensors]]`, `/api/workflows[/{id}[/events|/resume|/cancel]]`, `/api/approvals[/{id}/decision]`, `/api/work-orders`, `/api/planning/{machine}`, `/api/spares/{machine}`, `/api/procurement`, `/api/technician/ask`, `/api/knowledge` (upload, download, approve/reject, ingest, retrieval test), `/api/observability/summary`, `/api/audit`, `/api/integrations/health`, `/api/demo/{state,reset,clock,chaos,scenario/{key}}`, `/api/settings`, `/api/queue`.
 
 ---
 

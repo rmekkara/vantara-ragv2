@@ -23,6 +23,12 @@ INJECTION_RE = re.compile(r"(ignore (all|any|previous|prior) instructions|disreg
 HV_RE = re.compile(r"(high voltage|\bHV\b|415 ?V|DC bus|drive cabinet|licensed electrician|electrical work permit|\bEWP\b|main panel|transformer|\bMCC\b)", re.I)
 CONFINED_RE = re.compile(r"(confined space|confined-space|pit entry|enter (the )?pit|entry permit)", re.I)
 STORED_ENERGY_RE = re.compile(r"([Aa]ccumulator at|\b\d{2,3} ?bar\b|[Ss]tored energy)")
+STEP_ACTION_RE = re.compile(
+    r"^(inform|stop|switch|apply|isolate|lock|bleed|block|lower|engage|try(?:-out)?|press|use|check|verify|inspect|"
+    r"record|remove|replace|install|connect|disconnect|open|close|turn|set|wait|release|clean|drain|confirm|ensure|"
+    r"measure|test|tighten|loosen)\b",
+    re.I,
+)
 
 
 @dataclass
@@ -78,7 +84,9 @@ def _chunk(doc: Document) -> list[Chunk]:
     sections: list[tuple[str, list[str]]] = [("header", [])]
     for ln in lines:
         m = re.match(r"^\s*(\d+)\.\s+(.+)$", ln)
-        if m and len(m.group(2)) < 80 and not re.match(r"^\d", m.group(2)):
+        if m and len(m.group(2)) < 80 and not re.match(r"^\d", m.group(2)) \
+                and not STEP_ACTION_RE.match(m.group(2).strip()) \
+                and not re.search(r"[.!?;:]$", m.group(2).strip()):
             sections.append((f"{m.group(1)}. {m.group(2).strip()}", []))
         else:
             sections[-1][1].append(ln)
@@ -113,25 +121,40 @@ def load(force: bool = False) -> list[Document]:
         base = Path(ENV.documents_dir)
         docs: list[Document] = []
         reg = base / "document_register.csv"
-        if not reg.exists():
-            _DOCS = []
-            return _DOCS
-        with reg.open(encoding="utf-8") as f:
-            for row in csv.DictReader(f):
-                d = Document(doc_id=row["doc_id"], title=row["title"], version=row["version"] or "UNKNOWN",
-                             status=row["status"] or "UNREGISTERED", approval_date=row["approval_date"] or "",
-                             applicable_models=row["applicable_models"], doc_type=row["doc_type"], file=row["file"],
-                             scanned=row["scanned"] == "Y")
-                text = _extract(base / row["file"])
-                if text:
-                    text, _ = _clean(text)
-                    d.text, d.indexed = text, True
-                    m = re.search(r"Supersedes\s*\n?\s*(v[\d.]+[^\n]*)", text)
-                    d.supersedes = m.group(1).strip() if m else None
-                    m = re.search(r"Approved by\s*\n?\s*([^\n]+)", text)
-                    d.approved_by = m.group(1).strip() if m else None
-                    d.chunks = _chunk(d)
-                docs.append(d)
+        if reg.exists():
+            with reg.open(encoding="utf-8") as f:
+                for row in csv.DictReader(f):
+                    d = Document(doc_id=row["doc_id"], title=row["title"], version=row["version"] or "UNKNOWN",
+                                 status=row["status"] or "UNREGISTERED", approval_date=row["approval_date"] or "",
+                                 applicable_models=row["applicable_models"], doc_type=row["doc_type"], file=row["file"],
+                                 scanned=row["scanned"] == "Y")
+                    text = _extract(base / row["file"])
+                    if text:
+                        text, _ = _clean(text)
+                        d.text, d.indexed = text, True
+                        m = re.search(r"Supersedes\s*\n?\s*(v[\d.]+[^\n]*)", text)
+                        d.supersedes = m.group(1).strip() if m else None
+                        m = re.search(r"Approved by\s*\n?\s*([^\n]+)", text)
+                        d.approved_by = m.group(1).strip() if m else None
+                        d.chunks = _chunk(d)
+                    docs.append(d)
+        from . import db, knowledge
+
+        for row in db.query(
+            "SELECT * FROM knowledge_documents WHERE status='APPROVED' AND ingestion_status='INDEXED' "
+            "AND extracted_text IS NOT NULL AND doc_type!='agent_configuration' ORDER BY doc_id, version"
+        ):
+            rag_type = knowledge.DOCUMENT_TYPES[row["doc_type"]]["rag_type"]
+            if not rag_type:
+                continue
+            d = Document(
+                doc_id=row["doc_id"], title=row["title"], version=row["version"], status="APPROVED",
+                approval_date=row["approval_date"], applicable_models=row["applicable_models"],
+                doc_type=rag_type, file=row["original_filename"], scanned=False, indexed=True,
+                text=row["extracted_text"], approved_by=row["approved_by"],
+            )
+            d.chunks = _chunk(d)
+            docs.append(d)
         _DOCS = docs
         return docs
 

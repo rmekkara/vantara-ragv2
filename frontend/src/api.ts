@@ -99,6 +99,28 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   return data as T;
 }
 
+export async function downloadFile(path: string, filename: string): Promise<void> {
+  const res = await fetch(path, {
+    headers: {
+      ...(identity ? { "X-Demo-Role": identity.role, "X-Demo-User": identity.user } : {}),
+      ...(identity?.plant ? { "X-Demo-Plant": identity.plant } : {}),
+      ...(identity?.crew ? { "X-Demo-Crew": identity.crew } : {}),
+    },
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    let body: unknown = text;
+    try { body = text ? JSON.parse(text) : null; } catch { /* retain response text */ }
+    throw new ApiError(res.status, body);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 /* After any successful write, every mounted useApi reloads at once (and again shortly after, because
    workflows continue in the background), so counters, the hero card and lists never show stale state. */
 const changeListeners = new Set<() => void>();

@@ -51,6 +51,7 @@ class Env:
     agent_manager_password: str = os.environ.get("AGENT_MANAGER_PASSWORD", "")
     db_path: str = _path(os.environ.get("APP_DB_PATH", "backend/data/app.db"))
     documents_dir: str = _path(os.environ.get("DOCUMENTS_DIR", "provided/data/documents"))
+    knowledge_dir: str = _path(os.environ.get("KNOWLEDGE_DIR", "backend/data/knowledge"))
     eval_dir: str = _path(os.environ.get("EVAL_DIR", "backend/eval"))
     background_poll_s: float = float(os.environ.get("BACKGROUND_POLL_S", "5"))
     run_background: bool = os.environ.get("RUN_BACKGROUND", "1") == "1"

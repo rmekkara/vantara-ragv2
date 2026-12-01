@@ -18,6 +18,7 @@ services:
       MOCK_API_BASE_URL: http://mock-api:8000
       MOCK_API_KEY: ${MOCK_API_KEY}
       APP_DB_PATH: /data/app.db
+      KNOWLEDGE_DIR: /data/knowledge
       EVAL_DIR: /app/eval              # evaluation results baked into the image (backend/eval)
       DOCUMENTS_DIR: /provided/data/documents
       RAG_ADAPTER: r3

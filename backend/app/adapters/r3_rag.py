@@ -25,10 +25,10 @@ from typing import Any
 
 import pandas as pd
 
-from .. import documents
+from .. import documents, knowledge
 from ..config import ROOT
 from ..rules import sop as sop_rule
-from .rag import Citation, DiagnosisResult, RAGUnavailable, _unindexed_candidates
+from .rag import Citation, DiagnosisResult, QUERY_TERMS, RAGUnavailable, _unindexed_candidates
 
 log = logging.getLogger("vantara")
 R3_DIR = Path(os.environ.get("R3_RAG_DIR", str(ROOT / "integrations" / "r3_rag")))
@@ -157,6 +157,32 @@ class R3Diagnosis:
                 citations.append(Citation(source_type=st, doc_id=c.doc_id, version=ver, section=f"{c.section} (p.{c.page})", snippet=snip,
                                           eligible=True if st == "SOP" else None))
 
+        if r.failure_mode:
+            query = " ".join(QUERY_TERMS.get(r.failure_mode, [r.failure_mode]))
+            seen_dynamic: set[tuple[str, str]] = set()
+            for hit in knowledge.search(query, model=machine["model"], limit=5):
+                meta = hit.metadata
+                source_type = str(meta.get("doc_type", ""))
+                if source_type not in ("SOP", "OEM_MANUAL", "WORK_ORDER_HISTORY"):
+                    continue
+                citation_key = (str(meta["doc_id"]), str(meta["version"]))
+                if citation_key in seen_dynamic:
+                    continue
+                seen_dynamic.add(citation_key)
+                if source_type == "SOP":
+                    eligible_doc, _ = sop_rule.best_eligible(meta["doc_id"], machine["model"], sim_now)
+                    if eligible_doc is None or eligible_doc.version != meta["version"]:
+                        continue
+                    if sop is None:
+                        sop = {"doc_id": eligible_doc.doc_id, "version": eligible_doc.version,
+                               "status": eligible_doc.status, "approval_date": eligible_doc.approval_date,
+                               "title": eligible_doc.title}
+                citations.append(Citation(
+                    source_type=source_type, doc_id=meta["doc_id"], version=meta["version"],
+                    section=meta.get("section"), snippet=hit.page_content.replace("\n", " ")[:220],
+                    eligible=True if source_type == "SOP" else None,
+                ))
+
         # SOP versions for our own gate: R3's SOP, else the model's SOPs for this failure mode.
         cand_ids: list[str] = [sop["doc_id"]] if sop else []
         if r.failure_mode:
@@ -211,6 +237,27 @@ def answer(question: str, model: str, sim_now: pd.Timestamp, language: str = "en
     clean = re.sub(r"[?!\"'`]+", " ", question).strip()
     a = _STATE["mods"]["answer_question"](clean, model, _as_of(sim_now))
     status = a.status.value if hasattr(a.status, "value") else str(a.status)
+    if status != "OK":
+        managed_sops = []
+        for hit in knowledge.search(clean, model=model, limit=5):
+            meta = hit.metadata
+            if meta.get("doc_type") != "SOP":
+                continue
+            eligible_doc, _ = sop_rule.best_eligible(meta["doc_id"], model, sim_now)
+            if eligible_doc is None or eligible_doc.version != meta["version"]:
+                continue
+            managed_sops.append((hit, eligible_doc))
+        if managed_sops:
+            answer = "\n\n".join(
+                f"[{doc.doc_id} v{doc.version} · {hit.metadata['section']}]\n{hit.page_content}"
+                for hit, doc in managed_sops[:3]
+            )
+            citations = [
+                {"doc_id": doc.doc_id, "version": doc.version, "section": hit.metadata["section"],
+                 "approval_date": doc.approval_date, "title": doc.title}
+                for hit, doc in managed_sops[:3]
+            ]
+            return {"status": "OK", "answer": answer, "citations": citations, "rag_version": "Managed-FAISS-Excerpt"}
     cites = []
     for c in a.citations:
         doc, _ = sop_rule.best_eligible(c.doc_id, model, sim_now)

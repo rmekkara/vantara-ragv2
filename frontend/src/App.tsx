@@ -1,6 +1,6 @@
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from "framer-motion";
 import {
-  Activity, AlertOctagon, Boxes, CalendarClock, Check, ClipboardList, Clock, Factory, FlaskConical, HardHat, LayoutGrid, IconType,
+  Activity, AlertOctagon, Boxes, CalendarClock, Check, ClipboardList, Clock, Factory, FileText, FlaskConical, HardHat, LayoutGrid, IconType,
   Radio, ScrollText, Server, Settings2, ShieldCheck, ShoppingCart, Wrench, Workflow, ChevronDown, Lock, LogOut, VolumeMute, VolumeUp,
 } from "./components/icons";
 import { ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -24,6 +24,7 @@ import Machines from "./pages/Machines";
 import Observability from "./pages/Observability";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
+import Knowledge from "./pages/Knowledge";
 import { sfx } from "./sfx";
 import Planning from "./pages/Planning";
 import Procurement from "./pages/Procurement";
@@ -39,6 +40,7 @@ const NAV: { section: string; items: [string, string, IconType][] }[] = [
   { section: "Plan & supply", items: [["/planning", "Planning", CalendarClock], ["/work-orders", "Work Orders", ClipboardList], ["/spares", "Spares & Inventory", Boxes], ["/procurement", "Procurement", ShoppingCart]] },
   { section: "Shop floor", items: [["/technician", "Technician Assistant", Wrench]] },
   { section: "Trust", items: [["/agent-manager", "Agent Manager", ShieldCheck], ["/observability", "Observability", Activity], ["/audit", "Audit Trail", ScrollText]] },
+  { section: "Knowledge", items: [["/knowledge", "Knowledge & RAG", FileText]] },
   { section: "Admin", items: [["/demo", "Failure Lab", FlaskConical], ["/settings", "Settings", Settings2]] },
 ];
 
@@ -206,6 +208,7 @@ function ChaosBanner() {
 const ROUTES: [string, View, ReactNode][] = [
   ["/", "home", <Home />], ["/machines", "machines", <Machines />], ["/machines/:id", "machines", <MachineDetail />],
   ["/agent-manager", "agent-manager", <AgentManager />],
+  ["/knowledge", "knowledge", <Knowledge />],
   ["/workflows", "workflows", <Workflows />], ["/workflows/:id", "workflows", <WorkflowDetail />], ["/planning", "planning", <Planning />],
   ["/work-orders", "work-orders", <WorkOrders />], ["/spares", "spares", <Spares />], ["/procurement", "procurement", <Procurement />],
   ["/approvals", "approvals", <Approvals />], ["/technician", "technician", <Technician />], ["/observability", "observability", <Observability />],

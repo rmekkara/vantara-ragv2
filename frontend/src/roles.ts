@@ -8,23 +8,23 @@ export const ROLES = [
 export type Role = (typeof ROLES)[number];
 
 export type View = "home" | "machines" | "workflows" | "approvals" | "planning" | "work-orders" | "spares" | "procurement"
-  | "technician" | "observability" | "audit" | "demo" | "settings" | "agent-manager";
+  | "technician" | "observability" | "audit" | "demo" | "settings" | "agent-manager" | "knowledge";
 
 /** Roles that work inside one plant (sign-in asks which). */
 export const PLANT_SCOPED: Role[] = ["Technician", "Shift Supervisor", "Maintenance Manager"];
 
 export const VIEWS: Record<Role, View[]> = {
-  Technician: ["home", "work-orders", "technician"],
+  Technician: ["home", "work-orders", "technician", "knowledge"],
   "Shift Supervisor": ["home", "machines", "planning", "work-orders"],
-  "Maintenance Manager": ["home", "machines", "workflows", "approvals", "planning", "work-orders", "spares", "technician"],
+  "Maintenance Manager": ["home", "machines", "workflows", "approvals", "planning", "work-orders", "spares", "technician", "knowledge"],
   "Production Planner": ["home", "machines", "workflows", "approvals", "planning"],
   "Procurement Manager": ["home", "approvals", "spares", "procurement"],
-  "EHS Approver": ["home", "workflows", "approvals", "technician", "audit"],
+  "EHS Approver": ["home", "workflows", "approvals", "technician", "audit", "knowledge"],
   "VP Manufacturing": ["home", "machines", "workflows", "approvals", "observability"],
   "Plant Head": ["home", "machines", "workflows", "observability"],
-  "Product Owner": ["home", "machines", "observability", "audit", "demo", "settings"],
-  "Agent Manager": ["home", "workflows", "approvals", "technician", "observability", "audit", "settings", "agent-manager"],
-  "IT/OT Admin": ["home", "observability", "demo", "settings"],
+  "Product Owner": ["home", "machines", "observability", "audit", "demo", "settings", "knowledge"],
+  "Agent Manager": ["home", "workflows", "approvals", "technician", "observability", "audit", "settings", "agent-manager", "knowledge"],
+  "IT/OT Admin": ["home", "observability", "demo", "settings", "knowledge"],
 };
 
 export const canView = (role: Role, view: View) => VIEWS[role].includes(view);
@@ -49,32 +49,32 @@ export type RoleInfo = { group: string; who: string; sees: string; does: string;
 
 export const ROLE_INFO: Record<Role, RoleInfo> = {
   Technician: { group: "Shop floor", who: "Technicians", desk: "My jobs", handle: "tech",
-    sees: "Work orders assigned to your crew; approved SOPs for your plant", does: "Ask the assistant, update job progress, close steps",
+    sees: "Work orders assigned to your crew; approved SOPs for your plant", does: "Ask the assistant, upload repair logs, update job progress, close steps",
     cant: "Release work orders, raise purchases, see costs" },
   "Shift Supervisor": { group: "Shop floor", who: "Shift supervisors", desk: "Shift handover", handle: "supervisor",
     sees: "Planned jobs and windows for your shift and plant", does: "Confirm machine handover and return", cant: "Approve windows or work orders" },
   "Maintenance Manager": { group: "Plant management", who: "Plant maintenance managers", desk: "Maintenance desk", handle: "maint.mgr",
-    sees: "Alerts, diagnoses, all work orders for your plant", does: "Release work orders, reassign, handle low-confidence cases",
+    sees: "Alerts, diagnoses, work orders and maintenance knowledge for your plant", does: "Release work orders, manage maintenance knowledge, reassign, handle low-confidence cases",
     cant: "Approve purchases over ₹2 lakh" },
   "Production Planner": { group: "Plant management", who: "Planners", desk: "Planning desk", handle: "planner",
     sees: "Proposed windows; production plan", does: "Confirm, hold or reject windows", cant: "Override critical-order clashes" },
   "Procurement Manager": { group: "Plant management", who: "Procurement", desk: "Procurement desk", handle: "procurement",
     sees: "Parts forecasts, stock, purchase requests", does: "Approve purchase requests over ₹2 lakh", cant: "Change work orders" },
   "EHS Approver": { group: "Plant management", who: "EHS Head (and plant EHS)", desk: "Safety desk", handle: "ehs",
-    sees: "Safety-flagged jobs, refusals, audit trail", does: "Approve safety work; manage which SOPs count as approved",
+    sees: "Safety-flagged jobs, refusals, audit trail and SOPs", does: "Approve safety work and safety documents; manage which SOPs count as approved",
     cant: "Release non-safety work orders" },
   "VP Manufacturing": { group: "Executive", who: "VP Manufacturing (approver + viewer)", desk: "Results", handle: "vp.mfg",
     sees: "Results dashboard, all plants", does: "Approve critical-order overrides", cant: "Day-to-day actions" },
   "Plant Head": { group: "Executive", who: "Plant Heads (view only)", desk: "Results", handle: "plant.head",
     sees: "Results dashboard, all plants", does: "View only", cant: "Approve overrides; day-to-day actions" },
   "Product Owner": { group: "System", who: "The ops owner (still to be named)", desk: "Model health", handle: "product.owner",
-    sees: "Model health, drift, agent cost, logs", does: "Tune alert thresholds, manage users, trigger retraining",
+    sees: "Model health, drift, agent cost, logs and agent configuration proposals", does: "Approve agent configuration and tune alert thresholds",
     cant: "Approve business actions (keeps duties separate)" },
   "Agent Manager": { group: "System", who: "Agent governance and operations", desk: "Agent Manager", handle: "agentmanager",
-    sees: "Human handoffs, safety controls, agent health, audit traces and ROI", does: "Review guardrails, evaluations, escalations and agent incidents",
+    sees: "Human handoffs, safety controls, agent health, audit traces, knowledge and ROI", does: "Manage RAG ingestion, validate retrieval quality, review guardrails and agent incidents",
     cant: "Approve business actions, edit prompts or promote models from this demo" },
   "IT/OT Admin": { group: "System", who: "OT/IT team", desk: "System health", handle: "itot.admin",
-    sees: "Infrastructure, connections, system health", does: "Manage integrations, secrets, network", cant: "See or approve business decisions" },
+    sees: "Infrastructure, connections, system health and approved document repository", does: "Manage integrations, secrets, network and document indexing", cant: "See or approve business decisions" },
 };
 
 export const ROLE_GROUPS = ["Shop floor", "Plant management", "Executive", "System"] as const;

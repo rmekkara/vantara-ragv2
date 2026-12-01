@@ -76,9 +76,10 @@ export default function AgentManager() {
             </section>
 
             <section className="panel tight">
-              <CardHead title="Workflow & prompt refinement" icon={BookOpen} />
-              <p>Workflow gates and safety controls can be reviewed above and in Settings. Prompt and retrieval-instruction changes are code-managed; production feedback capture and in-app prompt editing are not implemented.</p>
-              <Notice tone="info">Any prompt or workflow change should go through code review and the regression tests before release.</Notice>
+              <CardHead title="Knowledge & prompt governance" icon={BookOpen} />
+              <p>Use the document workspace to upload versioned knowledge, route it to the designated approver, ingest approved material, and test retrieval. Agent configuration requires Product Owner approval before the Agent Manager can ingest it.</p>
+              <Link to="/knowledge"><button className="primary">Open Knowledge & RAG</button></Link>
+              <Notice tone="info">The fixed safety constraints remain code-managed and cannot be replaced by an uploaded prompt configuration.</Notice>
             </section>
 
             <section className="panel tight">

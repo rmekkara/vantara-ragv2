@@ -130,6 +130,40 @@ CREATE TABLE IF NOT EXISTS dependency_health (
     latency_ms REAL,
     detail TEXT
 );
+CREATE TABLE IF NOT EXISTS knowledge_documents (
+    id TEXT PRIMARY KEY,
+    doc_id TEXT NOT NULL,
+    version TEXT NOT NULL,
+    doc_type TEXT NOT NULL,
+    title TEXT NOT NULL,
+    original_filename TEXT NOT NULL,
+    storage_path TEXT NOT NULL,
+    file_ext TEXT NOT NULL,
+    sha256 TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    applicable_models TEXT NOT NULL,
+    approval_date TEXT NOT NULL,
+    plant TEXT,
+    uploaded_by TEXT NOT NULL,
+    uploader_role TEXT NOT NULL,
+    required_approver TEXT NOT NULL,
+    required_ingester TEXT NOT NULL,
+    status TEXT NOT NULL,
+    approved_by TEXT,
+    approved_at TEXT,
+    decision_comment TEXT,
+    extracted_text TEXT,
+    config_json TEXT,
+    chunk_count INTEGER NOT NULL DEFAULT 0,
+    ingestion_status TEXT NOT NULL DEFAULT 'NOT_INGESTED',
+    ingested_by TEXT,
+    ingested_at TEXT,
+    ingestion_error TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(doc_id, version)
+);
+CREATE INDEX IF NOT EXISTS ix_knowledge_status ON knowledge_documents(status, ingestion_status);
 """
 
 

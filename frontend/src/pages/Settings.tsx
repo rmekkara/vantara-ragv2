@@ -1,4 +1,5 @@
 import { FileText, Lock, Network, RefreshCw, Shield, SlidersHorizontal } from "../components/icons";
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { api, inr, useApi, useIdentity } from "../api";
 import { PLANT_SCOPED, ROLES, ROLE_INFO } from "../roles";
@@ -28,7 +29,7 @@ export default function Settings() {
   return (
     <>
       <PageHead title="Settings" sub="Integration health, runtime assumptions, guardrails and the document register."
-        actions={<button onClick={() => { reloadH(); toast({ tone: "info", title: "Re-checking integrations" }); }}><RefreshCw size={14} /> Re-check</button>} />
+        actions={<><Link to="/knowledge"><button>Knowledge & RAG</button></Link><button onClick={() => { reloadH(); toast({ tone: "info", title: "Re-checking integrations" }); }}><RefreshCw size={14} /> Re-check</button></>} />
       <Err e={hErr} />
       <Swap k={h && s ? "d" : "l"}>
         {!(h && s) ? <PageSkeleton rows={8} /> : (

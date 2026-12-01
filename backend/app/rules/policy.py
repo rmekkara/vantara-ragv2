@@ -17,17 +17,17 @@ NO_COST_VIEW = {"Technician"}                              # cannot see costs or
 
 # What each role may open (frontend nav + backend view guards use the same list).
 VIEWS: dict[str, set[str]] = {
-    "Technician": {"home", "work-orders", "technician"},
+    "Technician": {"home", "work-orders", "technician", "knowledge"},
     "Shift Supervisor": {"home", "machines", "planning", "work-orders"},
-    "Maintenance Manager": {"home", "machines", "workflows", "approvals", "planning", "work-orders", "spares", "technician"},
+    "Maintenance Manager": {"home", "machines", "workflows", "approvals", "planning", "work-orders", "spares", "technician", "knowledge"},
     "Production Planner": {"home", "machines", "workflows", "approvals", "planning"},
     "Procurement Manager": {"home", "approvals", "spares", "procurement"},
-    "EHS Approver": {"home", "workflows", "approvals", "technician", "audit"},
+    "EHS Approver": {"home", "workflows", "approvals", "technician", "audit", "knowledge"},
     "VP Manufacturing": {"home", "machines", "workflows", "approvals", "observability"},
     "Plant Head": {"home", "machines", "workflows", "observability"},
-    "Product Owner": {"home", "machines", "observability", "audit", "demo", "settings"},
-    "Agent Manager": {"home", "workflows", "approvals", "technician", "observability", "audit", "settings"},
-    "IT/OT Admin": {"home", "observability", "demo", "settings"},
+    "Product Owner": {"home", "machines", "observability", "audit", "demo", "settings", "knowledge"},
+    "Agent Manager": {"home", "workflows", "approvals", "technician", "observability", "audit", "settings", "agent-manager", "knowledge"},
+    "IT/OT Admin": {"home", "observability", "demo", "settings", "knowledge"},
 }
 
 GATES: dict[str, dict[str, str]] = {

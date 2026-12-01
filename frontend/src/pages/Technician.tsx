@@ -194,7 +194,7 @@ export default function Technician() {
 
   return (
     <>
-      <PageHead title="Technician Assistant" sub={<>Answers only from the current approved SOP for this machine's model, always with the source. Read-only.{" "}
+      <PageHead title="Technician Assistant" sub={<>Uses approved, machine-matched SOPs and managed knowledge; procedures are provided only from eligible SOPs. Always cites sources. Read-only.{" "}
         {rag?.r3?.llm_technician?.enabled
         ? <Badge s={`LangGraph + FAISS · ${rag.r3.llm_technician.llm_model ?? `${rag.r3.llm_technician.provider} unavailable`}`}
               t={rag.r3.llm_technician.index_ready && rag.r3.llm_technician.server_available ? "ok" : "warn"} raw />
